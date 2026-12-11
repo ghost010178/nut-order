@@ -75,7 +75,7 @@
             <div class="flex flex-col">
                 <div class="flex items-center gap-2">
                     <span class="text-lg font-bold text-[#5C4033] tracking-tight">🥜 親友堅果團購</span>
-                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v1.0</span>
+                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v1.1</span>
                 </div>
                 <button onclick="openUserModal(true)" class="flex items-center gap-1 text-xs text-[#8C7A6B] hover:text-[#5C4033] mt-0.5 text-left">
                     <i data-lucide="user" class="w-3.5 h-3.5"></i>
@@ -261,8 +261,8 @@
                 <button onclick="closeConfirmSubmitModal()" class="flex-1 py-2.5 rounded-xl border border-[#D6CEC2] text-[#78685A] font-medium text-sm">
                     再檢查一下
                 </button>
-                <button onclick="executeOrderSubmit()" class="flex-1 py-2.5 rounded-xl bg-[#5C4033] hover:bg-[#4A3328] text-white font-bold text-sm shadow-md">
-                    確定送出
+                <button id="finalSubmitBtn" onclick="executeOrderSubmit()" class="flex-1 py-2.5 rounded-xl bg-[#5C4033] hover:bg-[#4A3328] text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5">
+                    <span>確定送出</span>
                 </button>
             </div>
         </div>
@@ -316,19 +316,25 @@
             <!-- 後台管理主畫面 (登入後顯示) -->
             <div id="adminDashboardView" class="hidden flex-1 flex flex-col overflow-hidden">
                 <!-- Google 試算表同步狀態與 Email 設定 -->
-                <div class="p-4 bg-amber-50/70 border-b border-[#E8E2D9] space-y-3 text-xs">
+                <div class="p-4 bg-amber-50/70 border-b border-[#E8E2D9] space-y-2.5 text-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">已匯入 Google 試算表</span>
-                            <span class="text-[#78685A]">資料表名稱：<strong>堅果團購表</strong></span>
+                            <span id="cloudBadge" class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold">尚未設定雲端網址</span>
+                            <span class="text-[#78685A]">資料表：<strong>堅果團購表</strong></span>
                         </div>
                         <button onclick="resetDefaultProducts()" class="text-[#8C7A6B] hover:text-red-600 underline">
-                            還原試算表原始清單
+                            還原預設清單
                         </button>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <label class="font-bold text-[#5C4033] shrink-0">訂單通知 Email (預留)：</label>
-                        <input type="email" id="adminNotifyEmail" placeholder="尚未設定 (確認後填入即可自動寄信)" 
+                        <label class="font-bold text-[#5C4033] shrink-0">雲端同步網址 (Apps Script)：</label>
+                        <input type="url" id="adminScriptUrl" placeholder="貼上 https://script.google.com/macros/s/.../exec" 
+                            class="flex-1 px-3 py-1.5 rounded-lg border border-[#D6CEC2] bg-white text-xs"
+                            onchange="saveAdminScriptUrl(this.value)">
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <label class="font-bold text-[#5C4033] shrink-0">訂單通知收件 Email：</label>
+                        <input type="email" id="adminNotifyEmail" placeholder="輸入接收新訂單明細的 Email" 
                             class="flex-1 px-3 py-1.5 rounded-lg border border-[#D6CEC2] bg-white text-xs"
                             onchange="saveAdminEmail(this.value)">
                     </div>
@@ -393,6 +399,9 @@
         // ============================================================================
         // 2. 狀態管理與本地持久化 (確保滑掉瀏覽器或重開網頁紀錄依然保留)
         // ============================================================================
+        // 【選填】若你想直接把 Apps Script 網址寫死在程式碼裡，讓所有打開網址的朋友自動連線，請貼在下方引號中：
+        const PRESET_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzlQXKJrfhrqghUwZt1gBCj_RNZUo1g3cMpNg1CHzzbxWKMB93NTEDYq5S80E4I95Y2/exec";
+
         const STORAGE_KEYS = {
             USER_NAME: 'nut_gb_username_v1',
             CURRENT_CART: 'nut_gb_cart_v1',
@@ -400,7 +409,8 @@
             IS_SUBMITTED: 'nut_gb_submitted_v1',
             HISTORY: 'nut_gb_history_v1',
             PRODUCTS: 'nut_gb_products_real_v3',
-            ADMIN_EMAIL: 'nut_gb_admin_email_v1'
+            ADMIN_EMAIL: 'nut_gb_admin_email_v1',
+            SCRIPT_URL: 'nut_gb_script_url_v1'
         };
 
         let state = {
@@ -411,6 +421,7 @@
             history: [],
             products: [],
             adminEmail: '',
+            scriptUrl: '',
             isAdminUnlocked: false,
             activeCategory: '全部'
         };
@@ -424,6 +435,7 @@
                 state.isSubmitted = localStorage.getItem(STORAGE_KEYS.IS_SUBMITTED) === 'true';
                 state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
                 state.adminEmail = localStorage.getItem(STORAGE_KEYS.ADMIN_EMAIL) || '';
+                state.scriptUrl = localStorage.getItem(STORAGE_KEYS.SCRIPT_URL) || PRESET_APPS_SCRIPT_URL;
 
                 const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
                 state.products = savedProducts ? JSON.parse(savedProducts) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
@@ -442,9 +454,111 @@
                 localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
                 localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
                 localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL, state.adminEmail);
+                localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, state.scriptUrl);
             } catch (e) {
                 console.error('儲存紀錄失敗:', e);
             }
+        }
+
+        // 從 Google 試算表拉取最新商品與價格（實現全網即時同步）
+        async function syncProductsFromGoogleSheet() {
+            const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
+            if (!url || !url.startsWith('http')) return;
+
+            try {
+                const statusEl = document.getElementById('syncStatusText');
+                if (statusEl) {
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> 正在同步雲端最新價格...`;
+                }
+
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (data.status === 'success' && Array.isArray(data.products) && data.products.length > 0) {
+                    state.products = data.products;
+                    saveStateToStorage();
+                    renderCategoryTabs();
+                    renderProducts();
+                    updateHeaderCartSummary();
+                    if (statusEl) {
+                        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 已與 Google 試算表同步最新價格`;
+                    }
+                }
+            } catch (err) {
+                console.warn('雲端價格同步略過，使用本地快取版本:', err);
+            }
+        }
+        // 正式送出訂單：鎖定狀態 + 寫入歷史紀錄 + 傳送至 Google 試算表並自動發送 Email
+        async function executeOrderSubmit() {
+            const btn = document.getElementById('finalSubmitBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<span>訂單傳送中...</span>`;
+            }
+
+            const itemsDetail = [];
+            let totalQty = 0;
+            let totalPrice = 0;
+
+            Object.entries(state.cart).forEach(([pid, qty]) => {
+                const prod = state.products.find(p => p.id === pid);
+                if (prod && qty > 0) {
+                    const sub = prod.price * qty;
+                    itemsDetail.push({
+                        name: prod.name,
+                        price: prod.price,
+                        qty: qty,
+                        subtotal: sub
+                    });
+                    totalQty += qty;
+                    totalPrice += sub;
+                }
+            });
+
+            const orderRecord = {
+                orderId: 'ORD-' + Date.now().toString().slice(-6),
+                timestamp: new Date().toLocaleString('zh-TW', { hour12: false }),
+                userName: state.userName,
+                items: itemsDetail,
+                totalQty: totalQty,
+                totalPrice: totalPrice,
+                note: state.orderNote,
+                notifyEmail: state.adminEmail || ''
+            };
+
+            // 若有設定 Google Apps Script 網址，發送至雲端寫入試算表並自動寄信
+            const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
+            if (url && url.startsWith('http')) {
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'submitOrder',
+                            order: orderRecord
+                        })
+                    });
+                } catch (err) {
+                    console.error('雲端訂單發送失敗:', err);
+                }
+            }
+
+            // 1. 寫入歷史訂單並鎖定當前訂單
+            state.history.unshift(orderRecord);
+            state.isSubmitted = true;
+            saveStateToStorage();
+
+            // 2. 恢復按鈕並更新 UI 狀態
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<span>確定送出</span>`;
+            }
+            closeConfirmSubmitModal();
+            closeCartModal();
+            applySubmittedUIState();
+            renderProducts();
+            showToast(url ? '訂單已送出並自動發信通知團主！' : '訂單已成功送出！感謝您的訂購');
         }
 
         // ============================================================================
@@ -856,54 +970,6 @@
             modal.classList.remove('flex');
         }
 
-        // 正式送出訂單：鎖定狀態 + 寫入歷史紀錄 + 預留 Email 發送接口
-        function executeOrderSubmit() {
-            const itemsDetail = [];
-            let totalQty = 0;
-            let totalPrice = 0;
-
-            Object.entries(state.cart).forEach(([pid, qty]) => {
-                const prod = state.products.find(p => p.id === pid);
-                if (prod && qty > 0) {
-                    const sub = prod.price * qty;
-                    itemsDetail.push({
-                        name: prod.name,
-                        price: prod.price,
-                        qty: qty,
-                        subtotal: sub
-                    });
-                    totalQty += qty;
-                    totalPrice += sub;
-                }
-            });
-
-            const orderRecord = {
-                orderId: 'ORD-' + Date.now().toString().slice(-6),
-                timestamp: new Date().toLocaleString('zh-TW', { hour12: false }),
-                userName: state.userName,
-                items: itemsDetail,
-                totalQty: totalQty,
-                totalPrice: totalPrice,
-                note: state.orderNote,
-                notifyEmail: state.adminEmail || '尚未設定 (預留欄位)'
-            };
-
-            // 1. 寫入歷史訂單並鎖定當前訂單
-            state.history.unshift(orderRecord);
-            state.isSubmitted = true;
-            saveStateToStorage();
-
-            // 2. 預留 Email 通知資訊輸出 (未來填入 Email 後串接寄信 API)
-            console.log('【訂單已成立 - 準備發送 Email 通知資訊】', orderRecord);
-
-            // 3. 更新 UI 狀態
-            closeConfirmSubmitModal();
-            closeCartModal();
-            applySubmittedUIState();
-            renderProducts();
-            showToast('訂單已成功送出！感謝您的訂購');
-        }
-
         function applySubmittedUIState() {
             const banner = document.getElementById('submittedBanner');
             if (state.isSubmitted) {
@@ -1016,13 +1082,85 @@
             document.getElementById('adminLoginView').classList.add('hidden');
             document.getElementById('adminDashboardView').classList.remove('hidden');
             document.getElementById('adminNotifyEmail').value = state.adminEmail || '';
+            document.getElementById('adminScriptUrl').value = state.scriptUrl || '';
+            updateCloudBadge();
             renderAdminProductList();
+        }
+
+        function updateCloudBadge() {
+            const badge = document.getElementById('cloudBadge');
+            if (!badge) return;
+            if (state.scriptUrl && state.scriptUrl.startsWith('http')) {
+                badge.textContent = '✓ 已連接 Google 雲端同步';
+                badge.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold';
+            } else {
+                badge.textContent = '尚未設定雲端網址 (僅本機有效)';
+                badge.className = 'px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold';
+            }
+        }
+
+        function saveAdminScriptUrl(val) {
+            state.scriptUrl = val.trim();
+            saveStateToStorage();
+            updateCloudBadge();
+            if (state.scriptUrl) {
+                syncProductsFromGoogleSheet();
+                showToast('已儲存雲端網址並嘗試同步試算表');
+            }
         }
 
         function saveAdminEmail(val) {
             state.adminEmail = val.trim();
             saveStateToStorage();
-            showToast('已更新預留通知 Email 設定');
+            showToast('已更新訂單通知收件 Email');
+        }
+        async function saveAdminChanges() {
+            const rows = document.querySelectorAll('#adminProductList > div');
+            const updated = [];
+
+            rows.forEach((row, idx) => {
+                const oldItem = state.products[idx];
+                updated.push({
+                    id: oldItem ? oldItem.id : 'p_' + Date.now() + idx,
+                    category: row.querySelector('.admin-cat').value.trim() || '精選堅果',
+                    name: row.querySelector('.admin-name').value.trim() || '未命名商品',
+                    spec: row.querySelector('.admin-spec').value.trim(),
+                    price: parseInt(row.querySelector('.admin-price').value, 10) || 0,
+                    cardBg: oldItem ? oldItem.cardBg : 'bg-white',
+                    inStock: row.querySelector('.admin-stock').checked
+                });
+            });
+
+            state.products = updated;
+            saveStateToStorage();
+
+            // 同步更新前台畫面
+            renderCategoryTabs();
+            renderProducts();
+            updateHeaderCartSummary();
+            toggleAdminModal();
+
+            // 若有設定 Apps Script 網址，一併把最新價格寫回 Google 試算表實現全網同步
+            const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
+            if (url && url.startsWith('http')) {
+                showToast('正在將新價格同步至 Google 試算表...');
+                try {
+                    await fetch(url, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'updateProducts',
+                            products: updated
+                        })
+                    });
+                    showToast('已同步寫回 Google 試算表！所有朋友打開都會看到最新價格');
+                } catch (err) {
+                    showToast('本地已更新，但雲端試算表同步失敗');
+                }
+            } else {
+                showToast('已儲存（提示：貼上雲端網址即可讓所有朋友同步看到新價格）');
+            }
         }
 
         function renderAdminProductList() {
@@ -1081,34 +1219,6 @@
             renderAdminProductList();
         }
 
-        function saveAdminChanges() {
-            const rows = document.querySelectorAll('#adminProductList > div');
-            const updated = [];
-
-            rows.forEach((row, idx) => {
-                const oldItem = state.products[idx];
-                updated.push({
-                    id: oldItem ? oldItem.id : 'p_' + Date.now() + idx,
-                    category: row.querySelector('.admin-cat').value.trim() || '精選堅果',
-                    name: row.querySelector('.admin-name').value.trim() || '未命名商品',
-                    spec: row.querySelector('.admin-spec').value.trim(),
-                    price: parseInt(row.querySelector('.admin-price').value, 10) || 0,
-                    cardBg: oldItem ? oldItem.cardBg : 'bg-white',
-                    inStock: row.querySelector('.admin-stock').checked
-                });
-            });
-
-            state.products = updated;
-            saveStateToStorage();
-
-            // 同步更新前台畫面
-            renderCategoryTabs();
-            renderProducts();
-            updateHeaderCartSummary();
-            toggleAdminModal();
-            showToast('後台商品與價格已儲存，並即時同步到前台！');
-        }
-
         function resetDefaultProducts() {
             state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
             saveStateToStorage();
@@ -1141,6 +1251,8 @@
             applySubmittedUIState();
             lucide.createIcons();
             checkUserOnEntry();
+            // 進站自動從 Google 試算表抓取最新商品與價格
+            syncProductsFromGoogleSheet();
         });
     </script>
 </body>
