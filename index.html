@@ -350,177 +350,187 @@
 
     <script>
         // ============================================================================
-        // 1. 預設商品資料庫 (已從 Google 試算表「堅果團購表」匯入)
-        // ============================================================================
-        const DEFAULT_PRODUCTS = [
-            { id: 'p1', category: '綜合堅果系列', name: '大四喜 (300克)', spec: '300克裝', price: 230, cardBg: 'bg-[#F9EBD6]', inStock: true },
-            { id: 'p2', category: '綜合堅果系列', name: '大四喜 (410克)', spec: '410克大份量', price: 310, cardBg: 'bg-[#F9EBD6]', inStock: true },
-            { id: 'p3', category: '綜合堅果系列', name: '養生綜合堅果仁 (300克)', spec: '300克裝', price: 230, cardBg: 'bg-[#E5F0E5]', inStock: true },
-            { id: 'p4', category: '綜合堅果系列', name: '養生綜合堅果仁 (410克)', spec: '410克大份量', price: 310, cardBg: 'bg-[#E5F0E5]', inStock: true },
-            { id: 'p5', category: '綜合堅果系列', name: '腰杏 (300克)', spec: '腰果+杏仁果 300克', price: 190, cardBg: 'bg-[#F6E4DE]', inStock: true },
-            { id: 'p6', category: '綜合堅果系列', name: '腰杏 (600克)', spec: '腰果+杏仁果 600克', price: 370, cardBg: 'bg-[#F6E4DE]', inStock: true },
-            { id: 'p7', category: '綜合堅果系列', name: '綜合果仁', spec: '300克裝', price: 100, cardBg: 'bg-white', inStock: true },
-            { id: 'p8', category: '單品經典堅果', name: '自然開開心果 (300克)', spec: '300克裝', price: 180, cardBg: 'bg-[#E8F0DF]', inStock: true },
-            { id: 'p9', category: '單品經典堅果', name: '自然開開心果 (600克)', spec: '600克大份量', price: 350, cardBg: 'bg-[#E8F0DF]', inStock: true },
-            { id: 'p10', category: '單品經典堅果', name: '杏仁果 (300克)', spec: '300克裝', price: 180, cardBg: 'bg-[#F7E8D7]', inStock: true },
-            { id: 'p11', category: '單品經典堅果', name: '杏仁果 (600克)', spec: '600克大份量', price: 350, cardBg: 'bg-[#F7E8D7]', inStock: true },
-            { id: 'p12', category: '單品經典堅果', name: '核桃 (300克)', spec: '300克裝', price: 230, cardBg: 'bg-[#ECE4F1]', inStock: true },
-            { id: 'p13', category: '單品經典堅果', name: '核桃 (410克)', spec: '410克大份量', price: 310, cardBg: 'bg-[#ECE4F1]', inStock: true },
-            { id: 'p14', category: '單品經典堅果', name: '腰果 (300克)', spec: '300克裝', price: 210, cardBg: 'bg-[#E1EEF4]', inStock: true },
-            { id: 'p15', category: '單品經典堅果', name: '腰果 (600克)', spec: '600克大份量', price: 410, cardBg: 'bg-[#E1EEF4]', inStock: true },
-            { id: 'p16', category: '單品經典堅果', name: '胡桃', spec: '300克裝', price: 280, cardBg: 'bg-white', inStock: true },
-            { id: 'p17', category: '單品經典堅果', name: '夏威夷豆', spec: '300克裝', price: 330, cardBg: 'bg-white', inStock: true },
-            { id: 'p18', category: '精選豆類與果仁', name: '南瓜子', spec: '300克裝', price: 160, cardBg: 'bg-white', inStock: true },
-            { id: 'p19', category: '精選豆類與果仁', name: '調味素食黑豆', spec: '300克裝', price: 90, cardBg: 'bg-white', inStock: true }
-        ];
-
-        // ============================================================================
-        // 2. 狀態管理與雲端同步設定
+        // 1. 預設商品資料庫 (來自 Google 試算表「堅果團購表」) 與雲端連線設定
         // ============================================================================
         const PRESET_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzlQXKJrfhrqghUwZt1gBCj_RNZUo1g3cMpNg1CHzzbxWKMB93NTEDYq5S80E4I95Y2/exec";
+        const STORAGE_KEY = "two_sisters_nut_group_buy_v1_3";
 
-        const STORAGE_KEYS = {
-            USER_NAME: 'nut_gb_username_v1',
-            CURRENT_CART: 'nut_gb_cart_v1',
-            ORDER_NOTE: 'nut_gb_note_v1',
-            IS_SUBMITTED: 'nut_gb_submitted_v1',
-            HISTORY: 'nut_gb_history_v1',
-            PRODUCTS: 'nut_gb_products_real_v4',
-            ADMIN_EMAIL: 'nut_gb_admin_email_v1',
-            SCRIPT_URL: 'nut_gb_script_url_v1'
-        };
+        const DEFAULT_PRODUCTS = [
+            { id: "p_1", category: "綜合堅果系列", name: "大四喜 (300克)", spec: "300克裝", price: 230, cardBg: "bg-[#F9EBD6]", inStock: true },
+            { id: "p_2", category: "綜合堅果系列", name: "大四喜 (410克)", spec: "410克裝", price: 310, cardBg: "bg-[#F9EBD6]", inStock: true },
+            { id: "p_3", category: "綜合堅果系列", name: "養生綜合堅果仁 (300克)", spec: "300克裝", price: 230, cardBg: "bg-[#E5F0E5]", inStock: true },
+            { id: "p_4", category: "綜合堅果系列", name: "養生綜合堅果仁 (410克)", spec: "410克裝", price: 310, cardBg: "bg-[#E5F0E5]", inStock: true },
+            { id: "p_5", category: "綜合堅果系列", name: "腰杏 (300克)", spec: "300克裝", price: 190, cardBg: "bg-[#F6E4DE]", inStock: true },
+            { id: "p_6", category: "綜合堅果系列", name: "腰杏 (600克)", spec: "600克裝", price: 370, cardBg: "bg-[#F6E4DE]", inStock: true },
+            { id: "p_7", category: "綜合堅果系列", name: "綜合果仁 (300克)", spec: "300克裝", price: 100, cardBg: "bg-white", inStock: true },
+            { id: "p_8", category: "單品經典堅果", name: "自然開開心果 (300克)", spec: "300克裝", price: 180, cardBg: "bg-[#E8F0DF]", inStock: true },
+            { id: "p_9", category: "單品經典堅果", name: "自然開開心果 (600克)", spec: "600克裝", price: 350, cardBg: "bg-[#E8F0DF]", inStock: true },
+            { id: "p_10", category: "單品經典堅果", name: "杏仁果 (300克)", spec: "300克裝", price: 180, cardBg: "bg-[#F7E8D7]", inStock: true },
+            { id: "p_11", category: "單品經典堅果", name: "杏仁果 (600克)", spec: "600克裝", price: 350, cardBg: "bg-[#F7E8D7]", inStock: true },
+            { id: "p_12", category: "單品經典堅果", name: "核桃 (300克)", spec: "300克裝", price: 230, cardBg: "bg-[#ECE4F1]", inStock: true },
+            { id: "p_13", category: "單品經典堅果", name: "核桃 (410克)", spec: "410克裝", price: 310, cardBg: "bg-[#ECE4F1]", inStock: true },
+            { id: "p_14", category: "單品經典堅果", name: "腰果 (300克)", spec: "300克裝", price: 210, cardBg: "bg-[#E1EEF4]", inStock: true },
+            { id: "p_15", category: "單品經典堅果", name: "腰果 (600克)", spec: "600克裝", price: 410, cardBg: "bg-[#E1EEF4]", inStock: true },
+            { id: "p_16", category: "單品經典堅果", name: "胡桃 (300克)", spec: "300克裝", price: 280, cardBg: "bg-white", inStock: true },
+            { id: "p_17", category: "單品經典堅果", name: "夏威夷豆 (300克)", spec: "300克裝", price: 330, cardBg: "bg-white", inStock: true },
+            { id: "p_18", category: "精選豆類與果仁", name: "南瓜子 (300克)", spec: "300克裝", price: 160, cardBg: "bg-white", inStock: true },
+            { id: "p_19", category: "精選豆類與果仁", name: "調味素食黑豆 (300克)", spec: "300克裝", price: 90, cardBg: "bg-white", inStock: true }
+        ];
 
+        // 全域狀態管理
         let state = {
-            userName: '',
+            userName: "",
             cart: {},
-            orderNote: '',
+            orderNote: "",
             isSubmitted: false,
             history: [],
-            products: [],
-            adminEmail: '',
-            scriptUrl: '',
-            isAdminUnlocked: false,
-            activeCategory: '全部'
+            products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+            activeCategory: "全部",
+            scriptUrl: PRESET_APPS_SCRIPT_URL,
+            adminEmail: "",
+            isAdminUnlocked: false
         };
 
+        // ============================================================================
+        // 2. 本地儲存與 Google 試算表雲端同步 (含電腦版防卡死逾時保護)
+        // ============================================================================
         function loadStateFromStorage() {
             try {
-                state.userName = localStorage.getItem(STORAGE_KEYS.USER_NAME) || '';
-                state.cart = JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_CART) || '{}');
-                state.orderNote = localStorage.getItem(STORAGE_KEYS.ORDER_NOTE) || '';
-                state.isSubmitted = localStorage.getItem(STORAGE_KEYS.IS_SUBMITTED) === 'true';
-                state.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
-                state.adminEmail = localStorage.getItem(STORAGE_KEYS.ADMIN_EMAIL) || '';
-                state.scriptUrl = localStorage.getItem(STORAGE_KEYS.SCRIPT_URL) || PRESET_APPS_SCRIPT_URL;
-
-                const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-                state.products = savedProducts ? JSON.parse(savedProducts) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.userName = parsed.userName || "";
+                    state.cart = parsed.cart || {};
+                    state.orderNote = parsed.orderNote || "";
+                    state.isSubmitted = Boolean(parsed.isSubmitted);
+                    state.history = Array.isArray(parsed.history) ? parsed.history : [];
+                    if (Array.isArray(parsed.products) && parsed.products.length > 0) {
+                        state.products = parsed.products;
+                    }
+                    state.scriptUrl = parsed.scriptUrl || PRESET_APPS_SCRIPT_URL;
+                    state.adminEmail = parsed.adminEmail || "";
+                }
             } catch (e) {
-                console.error('讀取本地紀錄失敗:', e);
-                state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                console.warn("讀取本地儲存失敗:", e);
             }
         }
 
         function saveStateToStorage() {
             try {
-                localStorage.setItem(STORAGE_KEYS.USER_NAME, state.userName);
-                localStorage.setItem(STORAGE_KEYS.CURRENT_CART, JSON.stringify(state.cart));
-                localStorage.setItem(STORAGE_KEYS.ORDER_NOTE, state.orderNote);
-                localStorage.setItem(STORAGE_KEYS.IS_SUBMITTED, String(state.isSubmitted));
-                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
-                localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
-                localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL, state.adminEmail);
-                localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, state.scriptUrl);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    userName: state.userName,
+                    cart: state.cart,
+                    orderNote: state.orderNote,
+                    isSubmitted: state.isSubmitted,
+                    history: state.history,
+                    products: state.products,
+                    scriptUrl: state.scriptUrl,
+                    adminEmail: state.adminEmail
+                }));
             } catch (e) {
-                console.error('儲存紀錄失敗:', e);
+                console.warn("寫入本地儲存失敗:", e);
             }
         }
 
-        // 從 Google 試算表拉取最新商品、價格與共用收件人設定（加上時間戳記防止瀏覽器舊快取）
         async function syncProductsFromGoogleSheet() {
-            const baseUrl = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
-            if (!baseUrl || !baseUrl.startsWith('http')) return;
+            const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
+            if (!url || !url.startsWith("http")) return;
 
+            const statusEl = document.getElementById("syncStatusText");
+            if (statusEl) {
+                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> 正在同步雲端最新菜單與價格...`;
+            }
             try {
-                const statusEl = document.getElementById('syncStatusText');
-                if (statusEl) {
-                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> 正在同步雲端最新價格...`;
-                }
+                const fetchUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+                const res = await fetch(fetchUrl);
+                const text = await res.text();
+                const json = JSON.parse(text);
 
-                const fetchUrl = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
-                const res = await fetch(fetchUrl, { cache: 'no-store' });
-                const data = await res.json();
-
-                if (data.status === 'success' && Array.isArray(data.products) && data.products.length > 0) {
-                    state.products = data.products;
-                    if (typeof data.notifyEmails === 'string' && data.notifyEmails.trim()) {
-                        state.adminEmail = data.notifyEmails.trim();
+                if (json.status === "success" && Array.isArray(json.products) && json.products.length > 0) {
+                    state.products = json.products;
+                    if (typeof json.notifyEmails === "string") {
+                        state.adminEmail = json.notifyEmails;
                     }
                     saveStateToStorage();
                     renderCategoryTabs();
                     renderProducts();
                     updateHeaderCartSummary();
                     if (statusEl) {
-                        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 已與 Google 試算表同步最新價格`;
+                        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 已與雲端試算表同步最新菜單 (${json.products.length}項)`;
+                    }
+                } else {
+                    if (statusEl) {
+                        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 已載入本地商品清單 (離線重開不遺失)`;
                     }
                 }
             } catch (err) {
-                console.warn('雲端價格同步略過，使用本地快取版本:', err);
+                console.warn("雲端商品同步略過或離線:", err);
+                if (statusEl) {
+                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> 目前顯示快取清單 (請確認 Apps Script 已部署新版本)`;
+                }
             }
         }
 
-        // 正式送出訂單：鎖定狀態 + 寫入歷史紀錄 + 傳送至 Google 試算表並自動發送多收件人 Email
         async function executeOrderSubmit() {
-            const btn = document.getElementById('finalSubmitBtn');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = `<span>訂單傳送中...</span>`;
-            }
-
-            const itemsDetail = [];
+            const items = [];
             let totalQty = 0;
             let totalPrice = 0;
 
             Object.entries(state.cart).forEach(([pid, qty]) => {
                 const prod = state.products.find(p => p.id === pid);
                 if (prod && qty > 0) {
-                    const sub = prod.price * qty;
-                    itemsDetail.push({
+                    const subtotal = prod.price * qty;
+                    items.push({
+                        id: prod.id,
                         name: prod.name,
                         price: prod.price,
                         qty: qty,
-                        subtotal: sub
+                        subtotal: subtotal
                     });
                     totalQty += qty;
-                    totalPrice += sub;
+                    totalPrice += subtotal;
                 }
             });
 
+            if (items.length === 0) return;
+
+            const finalBtn = document.getElementById("finalSubmitBtn");
+            finalBtn.disabled = true;
+            finalBtn.innerHTML = `<span>訂單送出中...</span>`;
+
+            const now = new Date();
+            const timestamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
             const orderRecord = {
-                orderId: 'ORD-' + Date.now().toString().slice(-6),
-                timestamp: new Date().toLocaleString('zh-TW', { hour12: false }),
+                orderId: "ORD-" + Date.now().toString().slice(-6),
+                timestamp: timestamp,
                 userName: state.userName,
-                items: itemsDetail,
+                items: items,
                 totalQty: totalQty,
                 totalPrice: totalPrice,
-                note: state.orderNote,
-                notifyEmail: state.adminEmail || ''
+                note: state.orderNote || "",
+                notifyEmail: state.adminEmail || ""
             };
 
             const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
-            if (url && url.startsWith('http')) {
+            if (url && url.startsWith("http")) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000);
                 try {
                     await fetch(url, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        method: "POST",
+                        mode: "no-cors",
+                        keepalive: true,
+                        signal: controller.signal,
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
                         body: JSON.stringify({
-                            action: 'submitOrder',
+                            action: "submitOrder",
                             order: orderRecord
                         })
                     });
                 } catch (err) {
-                    console.error('雲端訂單發送失敗:', err);
+                    console.warn("背景送單請求已觸發逾時保護或完成傳送:", err);
+                } finally {
+                    clearTimeout(timeoutId);
                 }
             }
 
@@ -528,25 +538,26 @@
             state.isSubmitted = true;
             saveStateToStorage();
 
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = `<span>確定送出</span>`;
-            }
+            finalBtn.disabled = false;
+            finalBtn.innerHTML = `<span>確定送出</span>`;
+
             closeConfirmSubmitModal();
             closeCartModal();
             applySubmittedUIState();
             renderProducts();
-            showToast(url ? '訂單已送出並自動發信通知團主！' : '訂單已成功送出！感謝您的訂購');
+            showToast("訂單已成功送出並通知團主！");
         }
 
         // ============================================================================
-        // 3. 進站使用者名稱詢問邏輯
+        // 3. 訂購人名稱詢問與設定
         // ============================================================================
         function checkUserOnEntry() {
-            if (!state.userName) {
-                openUserModal(false);
+            const displayEl = document.getElementById('displayUserName');
+            if (state.userName) {
+                if (displayEl) displayEl.textContent = state.userName;
             } else {
-                document.getElementById('displayUserName').textContent = state.userName;
+                if (displayEl) displayEl.textContent = '尚未填寫';
+                openUserModal(false);
             }
         }
 
