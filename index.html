@@ -535,21 +535,47 @@
             const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
             let isVerifiedInSheet = false;
 
-            if (url && url.startsWith("http")) {
-                // 優先使用單趟直連 GET 寫入並直接讀取真實確認結果（約 1.5 秒完成，免輪詢等待）
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 7000);
+            // 使用 JSONP 跨網域直連工具（完全不受電腦版 Chrome/Edge 無痕模式 CORS 與 302 轉址攔截）
+            const callGasJsonp = (targetUrl, timeoutMs = 8000) => {
+                return new Promise((resolve, reject) => {
+                    const cbName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+                    const script = document.createElement("script");
+                    const timer = setTimeout(() => {
+                        cleanup();
+                        reject(new Error("JSONP timeout"));
+                    }, timeoutMs);
 
+                    function cleanup() {
+                        clearTimeout(timer);
+                        delete window[cbName];
+                        if (script.parentNode) script.parentNode.removeChild(script);
+                    }
+
+                    window[cbName] = (data) => {
+                        cleanup();
+                        resolve(data);
+                    };
+
+                    script.onerror = () => {
+                        cleanup();
+                        reject(new Error("JSONP script load error"));
+                    };
+
+                    const sep = targetUrl.includes("?") ? "&" : "?";
+                    script.src = `${targetUrl}${sep}callback=${cbName}&t=${Date.now()}`;
+                    document.body.appendChild(script);
+                });
+            };
+
+            if (url && url.startsWith("http")) {
                 try {
-                    const directUrl = `${url}${url.includes("?") ? "&" : "?"}action=submitOrder&data=${encodeURIComponent(JSON.stringify(orderRecord))}&t=${Date.now()}`;
-                    const res = await fetch(directUrl, { signal: controller.signal });
-                    const json = await res.json();
+                    const directUrl = `${url}${url.includes("?") ? "&" : "?"}action=submitOrder&data=${encodeURIComponent(JSON.stringify(orderRecord))}`;
+                    const json = await callGasJsonp(directUrl, 8000);
                     if (json && (json.verified === true || json.status === "success")) {
                         isVerifiedInSheet = true;
                     }
                 } catch (err) {
-                    console.warn("單趟直連異常，嘗試備用回查:", err);
-                    // 若瀏覽器網址過長或遭阻擋，自動改走 POST + 單次快速回查
+                    console.warn("JSONP 直連異常，啟動 POST + 多輪回查備援:", err);
                     try {
                         await fetch(url, {
                             method: "POST",
@@ -557,18 +583,19 @@
                             headers: { "Content-Type": "text/plain;charset=utf-8" },
                             body: JSON.stringify({ action: "submitOrder", order: orderRecord })
                         });
-                        await new Promise(r => setTimeout(r, 1500));
-                        const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}&t=${Date.now()}`;
-                        const vRes = await fetch(verifyUrl);
-                        const vJson = await vRes.json();
-                        if (vJson && vJson.verified === true) {
-                            isVerifiedInSheet = true;
+                        // 最多回查 3 次（每次間隔 1.5 秒），確保電腦版慢速寫入也能抓到
+                        for (let attempt = 0; attempt < 3; attempt++) {
+                            await new Promise(r => setTimeout(r, 1500));
+                            const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}`;
+                            const vJson = await callGasJsonp(verifyUrl, 4000);
+                            if (vJson && vJson.verified === true) {
+                                isVerifiedInSheet = true;
+                                break;
+                            }
                         }
                     } catch (fallbackErr) {
                         console.warn("備用送單失敗:", fallbackErr);
                     }
-                } finally {
-                    clearTimeout(timeoutId);
                 }
             }
 
