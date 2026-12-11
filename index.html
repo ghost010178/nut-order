@@ -539,6 +539,10 @@
             const callGasJsonp = (targetUrl, timeoutMs = 8000) => {
                 return new Promise((resolve, reject) => {
                     const cbName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+            // 使用 JSONP 跨網域直連工具（移除冗長逾時與多輪重試，極速寫入試算表）
+            const callGasJsonp = (targetUrl, timeoutMs = 4500) => {
+                return new Promise((resolve, reject) => {
+                    const cbName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
                     const script = document.createElement("script");
                     const timer = setTimeout(() => {
                         cleanup();
@@ -570,12 +574,12 @@
             if (url && url.startsWith("http")) {
                 try {
                     const directUrl = `${url}${url.includes("?") ? "&" : "?"}action=submitOrder&data=${encodeURIComponent(JSON.stringify(orderRecord))}`;
-                    const json = await callGasJsonp(directUrl, 8000);
+                    const json = await callGasJsonp(directUrl, 4500);
                     if (json && (json.verified === true || json.status === "success")) {
                         isVerifiedInSheet = true;
                     }
                 } catch (err) {
-                    console.warn("JSONP 直連異常，啟動 POST + 多輪回查備援:", err);
+                    console.warn("JSONP 直連異常，啟動 POST 備援:", err);
                     try {
                         await fetch(url, {
                             method: "POST",
@@ -583,15 +587,11 @@
                             headers: { "Content-Type": "text/plain;charset=utf-8" },
                             body: JSON.stringify({ action: "submitOrder", order: orderRecord })
                         });
-                        // 最多回查 3 次（每次間隔 1.5 秒），確保電腦版慢速寫入也能抓到
-                        for (let attempt = 0; attempt < 3; attempt++) {
-                            await new Promise(r => setTimeout(r, 1500));
-                            const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}`;
-                            const vJson = await callGasJsonp(verifyUrl, 4000);
-                            if (vJson && vJson.verified === true) {
-                                isVerifiedInSheet = true;
-                                break;
-                            }
+                        await new Promise(r => setTimeout(r, 1200));
+                        const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}`;
+                        const vJson = await callGasJsonp(verifyUrl, 3500);
+                        if (vJson && vJson.verified === true) {
+                            isVerifiedInSheet = true;
                         }
                     } catch (fallbackErr) {
                         console.warn("備用送單失敗:", fallbackErr);
