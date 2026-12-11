@@ -535,10 +535,6 @@
             const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
             let isVerifiedInSheet = false;
 
-            // 使用 JSONP 跨網域直連工具（完全不受電腦版 Chrome/Edge 無痕模式 CORS 與 302 轉址攔截）
-            const callGasJsonp = (targetUrl, timeoutMs = 8000) => {
-                return new Promise((resolve, reject) => {
-                    const cbName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
             // 使用 JSONP 跨網域直連工具（移除冗長逾時與多輪重試，極速寫入試算表）
             const callGasJsonp = (targetUrl, timeoutMs = 4500) => {
                 return new Promise((resolve, reject) => {
