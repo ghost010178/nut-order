@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>手作堅果・親友團購表單 v1.2</title>
+    <title>手作堅果・兩姊妹堅果團購表單 v1.3</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans TC -->
@@ -70,13 +70,13 @@
             <!-- 左側：標題與訂購人切換 -->
             <div class="flex flex-col">
                 <div class="flex items-center gap-2">
-                    <span class="text-lg font-bold text-[#5C4033] tracking-tight">🥜 親友堅果團購</span>
-                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v1.2</span>
+                    <span class="text-lg font-bold text-[#5C4033] tracking-tight">🥜 兩姊妹堅果團購</span>
+                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v1.3</span>
                 </div>
-                <button onclick="openUserModal(true)" class="flex items-center gap-1 text-xs text-[#8C7A6B] hover:text-[#5C4033] mt-0.5 text-left">
-                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
-                    <span>訂購人：<strong id="displayUserName" class="text-[#5C4033] underline decoration-dotted">尚未填寫</strong></span>
-                    <span class="text-[10px] text-[#A89888]">(點擊修改)</span>
+                <button onclick="openUserModal(true)" class="flex items-center gap-1.5 text-base sm:text-lg text-[#78685A] hover:text-[#5C4033] mt-1 text-left py-0.5">
+                    <i data-lucide="user" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-700"></i>
+                    <span>訂購人：<strong id="displayUserName" class="text-[#5C4033] font-bold underline decoration-dotted">尚未填寫</strong></span>
+                    <span class="text-xs text-[#A89888] ml-0.5">(點擊修改)</span>
                 </button>
             </div>
 
@@ -154,13 +154,13 @@
             <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mb-4">
                 <i data-lucide="smile" class="w-6 h-6"></i>
             </div>
-            <h2 class="text-xl font-bold text-[#3D352E]">歡迎來到親友堅果團購</h2>
+            <h2 class="text-xl font-bold text-[#3D352E]">歡迎來到兩姊妹堅果團購</h2>
             <p class="text-sm text-[#78685A] mt-1.5 leading-relaxed">
                 請先輸入您的<strong>稱呼或姓名</strong>，系統會自動幫您保留選購紀錄，就算中途滑掉瀏覽器回來也還在喔！
             </p>
             <div class="mt-5">
                 <label class="block text-xs font-bold text-[#5C4033] mb-1.5">您的稱呼 / 姓名</label>
-                <input type="text" id="userNameInput" placeholder="例如：王小明、阿姨、台北陳小姐" 
+                <input type="text" id="userNameInput" placeholder="例如：郭婷婷" 
                     class="w-full px-4 py-3 rounded-xl border border-[#D6CEC2] focus:outline-none focus:ring-2 focus:ring-amber-500 text-base bg-[#FAF8F5]"
                     onkeydown="if(event.key === 'Enter') saveUserName()">
                 <p id="userNameError" class="text-xs text-red-500 mt-1.5 hidden">請輸入您的名稱才能開始選購喔！</p>
@@ -187,9 +187,15 @@
                     </h3>
                     <p class="text-xs text-[#8C7A6B] mt-0.5">訂購人：<span id="cartModalUserName" class="font-bold text-[#5C4033]"></span></p>
                 </div>
-                <button onclick="closeCartModal()" class="p-2 text-[#8C7A6B] hover:bg-[#EFECE6] rounded-full">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button id="clearCartBtn" onclick="handleClearCartClick()" class="hidden text-xs px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 border border-red-200/80 font-medium transition flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span id="clearCartBtnText">清空購物車</span>
+                    </button>
+                    <button onclick="closeCartModal()" class="p-2 text-[#8C7A6B] hover:bg-[#EFECE6] rounded-full">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
             </div>
 
             <div id="cartItemsList" class="flex-1 overflow-y-auto p-6 space-y-3">
@@ -286,7 +292,7 @@
                     <i data-lucide="lock" class="w-6 h-6"></i>
                 </div>
                 <h4 class="font-bold text-lg text-[#3D352E]">請輸入管理者密碼</h4>
-                <p class="text-xs text-[#8C7A6B] mt-1">預設測試密碼為：<code class="bg-gray-100 px-1.5 py-0.5 rounded text-amber-800 font-bold">8888</code></p>
+                <p class="text-xs text-[#8C7A6B] mt-1">僅限團主本人進入修改商品與價格</p>
                 <input type="password" id="adminPasswordInput" placeholder="輸入管理密碼" 
                     class="w-full mt-4 px-4 py-2.5 text-center tracking-widest rounded-xl border border-[#D6CEC2] focus:outline-none focus:ring-2 focus:ring-amber-500"
                     onkeydown="if(event.key === 'Enter') verifyAdminPassword()">
@@ -302,18 +308,12 @@
                 <div class="p-4 bg-amber-50/70 border-b border-[#E8E2D9] space-y-2.5 text-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <span id="cloudBadge" class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold">尚未設定雲端網址</span>
+                            <span id="cloudBadge" class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">✓ 已連接 Google 雲端同步</span>
                             <span class="text-[#78685A]">資料表：<strong>堅果團購表</strong></span>
                         </div>
                         <button onclick="resetDefaultProducts()" class="text-[#8C7A6B] hover:text-red-600 underline">
                             還原預設清單
                         </button>
-                    </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <label class="font-bold text-[#5C4033] shrink-0">雲端同步網址 (Apps Script)：</label>
-                        <input type="url" id="adminScriptUrl" placeholder="貼上 https://script.google.com/macros/s/.../exec" 
-                            class="flex-1 px-3 py-1.5 rounded-lg border border-[#D6CEC2] bg-white text-xs"
-                            onchange="saveAdminScriptUrl(this.value)">
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-start gap-2">
                         <label class="font-bold text-[#5C4033] shrink-0 sm:pt-1.5">訂單通知收件 Email：</label>
@@ -641,49 +641,52 @@
                     const baseBgClass = item.cardBg || 'bg-white';
 
                     return `
-                        <div id="card-${item.id}" onclick="handleCardClick(event, '${item.id}')"
-                            class="product-card relative ${baseBgClass} rounded-2xl p-4 border-2 transition cursor-pointer flex flex-col justify-between shadow-xs hover:shadow-md ${
-                                isSelected ? 'border-amber-500 ring-2 ring-amber-400/20' : 'border-[#EAE4DC]'
+                        <div onclick="handleCardClick(event, '${item.id}')" 
+                            class="product-card relative ${baseBgClass} rounded-2xl p-4 border-2 transition cursor-pointer flex flex-col justify-between ${
+                                isSelected ? 'border-amber-500 shadow-md' : 'border-[#E8E2D9] hover:border-amber-300 shadow-2xs'
                             } ${disabledClass}">
                             
-                            ${isSelected ? `
-                                <div class="flex items-center justify-between mb-2 pb-2 border-b border-amber-200/70" onclick="event.stopPropagation()">
-                                    <span class="text-xs font-bold text-amber-800 bg-amber-100/90 px-2.5 py-0.5 rounded-full">
-                                        已選 ${qty} 份
-                                    </span>
-                                    ${!state.isSubmitted ? `
-                                        <div class="flex items-center gap-1.5">
-                                            <button onclick="decrementItem('${item.id}')" title="減少 1 份" 
-                                                class="w-7 h-7 rounded-full bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 flex items-center justify-center font-bold text-base shadow-2xs active:scale-90">
+                            <!-- 頂部：已選數量控制列 (誤觸可直接在卡片上按 - 退回) -->
+                            <div class="flex items-center justify-between min-h-[28px] mb-2">
+                                ${isSelected ? `
+                                    <div onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-full">
+                                        <span class="text-[11px] font-bold text-amber-900">已選 ${qty} 份</span>
+                                        ${!state.isSubmitted ? `
+                                            <button onclick="decrementItem('${item.id}')" title="減少一份" 
+                                                class="w-5 h-5 rounded-full bg-white text-amber-900 font-bold flex items-center justify-center shadow-2xs hover:bg-red-50 hover:text-red-600 active:scale-90 text-xs leading-none">
                                                 −
                                             </button>
-                                            <button onclick="handleCardClick(event, '${item.id}', true)" title="再加 1 份" 
-                                                class="w-7 h-7 rounded-full bg-amber-500 text-white hover:bg-amber-600 flex items-center justify-center font-bold text-base shadow-2xs active:scale-90">
+                                            <button onclick="handleCardClick(event, '${item.id}', true)" title="增加一份" 
+                                                class="w-5 h-5 rounded-full bg-amber-600 text-white font-bold flex items-center justify-center shadow-2xs hover:bg-amber-700 active:scale-90 text-xs leading-none">
                                                 +
                                             </button>
-                                        </div>
-                                    ` : ''}
-                                </div>
-                            ` : ''}
+                                        ` : ''}
+                                    </div>
+                                ` : `<span></span>`}
 
-                            <div>
-                                <h4 class="font-bold text-base text-[#3D352E] leading-snug">${item.name}</h4>
-                                <p class="text-xs text-[#8C7A6B] mt-1">${item.spec}</p>
+                                ${!item.inStock ? `
+                                    <span class="text-[11px] px-2 py-0.5 bg-gray-200 text-gray-600 rounded-full font-bold">暫時缺貨</span>
+                                ` : ''}
                             </div>
 
-                            <div class="mt-4 pt-2 flex items-end justify-between">
-                                <div>
-                                    <span class="text-xs text-[#8C7A6B]">NT$</span>
-                                    <span class="text-xl font-bold text-[#5C4033]">${item.price}</span>
+                            <!-- 中間：品名與重量規格 -->
+                            <div>
+                                <h3 class="font-bold text-base text-[#3D352E] leading-snug">${item.name}</h3>
+                                <p class="text-xs text-[#8C7A6B] mt-0.5">${item.spec}</p>
+                            </div>
+
+                            <!-- 底部：價格與點擊提示 -->
+                            <div class="mt-4 pt-3 border-t border-black/5 flex items-center justify-between">
+                                <div class="text-lg font-bold text-[#5C4033]">
+                                    <span class="text-xs font-normal text-[#8C7A6B] mr-0.5">NT$</span>${item.price}
                                 </div>
-                                ${!item.inStock 
-                                    ? `<span class="text-xs font-bold text-red-500 bg-red-50 px-2 py-1 rounded-lg">暫時缺貨</span>`
-                                    : (!state.isSubmitted 
-                                        ? `<span class="text-xs text-amber-800 font-medium flex items-center gap-1 bg-white/80 border border-amber-200/60 px-2.5 py-1 rounded-lg">
-                                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 點擊 +1
-                                           </span>` 
-                                        : `<span class="text-xs text-gray-400">已鎖定</span>`)
-                                }
+                                <span class="text-xs font-medium px-2.5 py-1 rounded-full ${
+                                    !item.inStock ? 'bg-gray-100 text-gray-400' :
+                                    state.isSubmitted ? 'bg-black/5 text-[#8C7A6B]' :
+                                    'bg-white/80 text-[#5C4033] border border-black/10'
+                                }">
+                                    ${!item.inStock ? '補貨中' : state.isSubmitted ? '已鎖定' : '+ 點擊加入'}
+                                </span>
                             </div>
                         </div>
                     `;
@@ -809,10 +812,14 @@
         // ============================================================================
         // 6. 購物車明細視窗與訂單送出流程
         // ============================================================================
+        let clearCartConfirmTimer = null;
+        let isClearCartConfirming = false;
+
         function openCartModal() {
             document.getElementById('cartModalUserName').textContent = state.userName || '未填寫';
             document.getElementById('orderNoteInput').value = state.orderNote || '';
             document.getElementById('orderNoteInput').disabled = state.isSubmitted;
+            resetClearCartButtonState();
 
             renderCartModalContent();
 
@@ -821,7 +828,45 @@
             modal.classList.add('flex');
         }
 
+        function resetClearCartButtonState() {
+            isClearCartConfirming = false;
+            clearTimeout(clearCartConfirmTimer);
+            const btn = document.getElementById('clearCartBtn');
+            const btnText = document.getElementById('clearCartBtnText');
+            if (btn && btnText) {
+                btn.className = 'text-xs px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 border border-red-200/80 font-medium transition flex items-center gap-1';
+                btnText.textContent = '清空購物車';
+            }
+        }
+
+        function handleClearCartClick() {
+            if (state.isSubmitted) return;
+
+            if (!isClearCartConfirming) {
+                isClearCartConfirming = true;
+                const btn = document.getElementById('clearCartBtn');
+                const btnText = document.getElementById('clearCartBtnText');
+                btn.className = 'text-xs px-2.5 py-1.5 rounded-lg bg-red-600 text-white border border-red-600 font-bold transition flex items-center gap-1 shadow-xs';
+                btnText.textContent = '確定清空？';
+
+                clearCartConfirmTimer = setTimeout(() => {
+                    resetClearCartButtonState();
+                }, 3000);
+                return;
+            }
+
+            // 第二下點擊：正式清空購物車
+            state.cart = {};
+            saveStateToStorage();
+            resetClearCartButtonState();
+            updateHeaderCartSummary();
+            renderProducts();
+            renderCartModalContent();
+            showToast('已清空購物車內所有品項');
+        }
+
         function closeCartModal() {
+            resetClearCartButtonState();
             const modal = document.getElementById('cartModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -856,21 +901,28 @@
                     totalPrice += subtotal;
 
                     return `
-                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
-                            <div class="flex-1 min-w-0">
-                                <h4 class="font-bold text-sm text-[#3D352E] truncate">${prod.name}</h4>
-                                <p class="text-xs text-[#8C7A6B] mt-0.5">單價 $${prod.price} ・ 小計 <strong class="text-[#5C4033]">$${subtotal.toLocaleString()}</strong></p>
-                            </div>
-                            
-                            ${!state.isSubmitted ? `
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <button onclick="decrementItem('${pid}')" class="w-8 h-8 rounded-full bg-white border border-[#D6CEC2] text-[#5C4033] font-bold flex items-center justify-center hover:bg-amber-50 active:scale-90">−</button>
-                                    <span class="w-6 text-center font-bold text-sm text-[#3D352E]">${qty}</span>
-                                    <button onclick="incrementFromCart('${pid}')" class="w-8 h-8 rounded-full bg-[#5C4033] text-white font-bold flex items-center justify-center hover:bg-[#4A3328] active:scale-90">+</button>
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 min-w-0 flex items-center justify-between gap-2.5 p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="font-bold text-sm text-[#3D352E] truncate">${prod.name}</h4>
+                                    <p class="text-xs text-[#8C7A6B] mt-0.5">單價 $${prod.price} ・ 小計 <strong class="text-[#5C4033]">$${subtotal.toLocaleString()}</strong></p>
                                 </div>
-                            ` : `
-                                <span class="px-3 py-1 bg-white rounded-full text-xs font-bold text-[#5C4033] border border-[#E8E2D9]">× ${qty}</span>
-                            `}
+                                
+                                ${!state.isSubmitted ? `
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button onclick="decrementItem('${pid}')" class="w-8 h-8 rounded-full bg-white border border-[#D6CEC2] text-[#5C4033] font-bold flex items-center justify-center hover:bg-amber-50 active:scale-90">−</button>
+                                        <span class="w-6 text-center font-bold text-sm text-[#3D352E]">${qty}</span>
+                                        <button onclick="incrementFromCart('${pid}')" class="w-8 h-8 rounded-full bg-[#5C4033] text-white font-bold flex items-center justify-center hover:bg-[#4A3328] active:scale-90">+</button>
+                                    </div>
+                                ` : `
+                                    <span class="px-3 py-1 bg-white rounded-full text-xs font-bold text-[#5C4033] border border-[#E8E2D9]">× ${qty}</span>
+                                `}
+                            </div>
+                            ${!state.isSubmitted ? `
+                                <button onclick="removeCartItem('${pid}')" title="刪除此品項" class="shrink-0 w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-500 hover:text-red-600 flex items-center justify-center transition active:scale-90">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            ` : ''}
                         </div>
                     `;
                 }).join('');
@@ -882,14 +934,19 @@
             const actionBtns = document.getElementById('cartActionButtons');
             const lockedNotice = document.getElementById('cartLockedNotice');
             const submitBtn = document.getElementById('submitOrderBtn');
+            const clearCartBtn = document.getElementById('clearCartBtn');
 
             if (state.isSubmitted) {
                 actionBtns.classList.add('hidden');
                 lockedNotice.classList.remove('hidden');
+                if (clearCartBtn) clearCartBtn.classList.add('hidden');
             } else {
                 actionBtns.classList.remove('hidden');
                 lockedNotice.classList.add('hidden');
                 submitBtn.disabled = totalQty === 0;
+                if (clearCartBtn) {
+                    clearCartBtn.classList.toggle('hidden', totalQty === 0);
+                }
             }
 
             lucide.createIcons();
@@ -904,17 +961,30 @@
             renderCartModalContent();
         }
 
+        function removeCartItem(productId) {
+            if (state.isSubmitted) return;
+            if (!state.cart[productId]) return;
+            const prod = state.products.find(p => p.id === productId);
+            delete state.cart[productId];
+            saveStateToStorage();
+            updateHeaderCartSummary();
+            renderProducts();
+            renderCartModalContent();
+            if (prod) {
+                showToast(`已移除「${prod.name}」`);
+            }
+        }
+
         function openConfirmSubmitModal() {
             let totalQty = 0;
             let totalPrice = 0;
             Object.entries(state.cart).forEach(([pid, qty]) => {
-                const p = state.products.find(item => item.id === pid);
-                if (p && qty > 0) {
+                const prod = state.products.find(p => p.id === pid);
+                if (prod && qty > 0) {
                     totalQty += qty;
-                    totalPrice += p.price * qty;
+                    totalPrice += prod.price * qty;
                 }
             });
-
             if (totalQty === 0) return;
 
             document.getElementById('confirmUserName').textContent = state.userName;
@@ -934,10 +1004,8 @@
 
         function applySubmittedUIState() {
             const banner = document.getElementById('submittedBanner');
-            if (state.isSubmitted) {
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
+            if (banner) {
+                banner.classList.toggle('hidden', !state.isSubmitted);
             }
         }
 
@@ -1043,7 +1111,6 @@
             document.getElementById('adminLoginView').classList.add('hidden');
             document.getElementById('adminDashboardView').classList.remove('hidden');
             document.getElementById('adminNotifyEmail').value = state.adminEmail || '';
-            document.getElementById('adminScriptUrl').value = state.scriptUrl || '';
             updateCloudBadge();
             renderAdminProductList();
         }
