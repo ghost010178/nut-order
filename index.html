@@ -259,6 +259,30 @@
         </div>
     </div>
 
+    <!-- ==================== 3.5 下單失敗警告小視窗 Modal ==================== -->
+    <div id="submitFailedModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-red-200">
+            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-4">
+                <i data-lucide="wifi-off" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-red-700">下單失敗，團主尚未收到訂單！</h3>
+            <p class="text-sm text-[#5C4033] mt-2 leading-relaxed">
+                系統剛才向雲端試算表確認時，<strong>未發現您的訂單紀錄</strong>（可能是目前手機或電腦網路不穩）。
+            </p>
+            <p class="text-xs text-[#78685A] mt-2 bg-red-50 p-3 rounded-xl border border-red-100">
+                💡 您的購物車品項都已完整保留，請確認網路連線正常後，再點擊下方按鈕重新送出一次！
+            </p>
+            <div class="mt-6 flex gap-2.5">
+                <button onclick="closeSubmitFailedModal()" class="flex-1 py-2.5 rounded-xl border border-[#D6CEC2] text-[#78685A] font-medium text-sm">
+                    返回購物車
+                </button>
+                <button onclick="closeSubmitFailedModal(); executeOrderSubmit();" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md">
+                    立即重試送出
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== 4. 歷史訂單紀錄 Modal ==================== -->
     <div id="historyModal" class="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
@@ -311,9 +335,6 @@
                             <span id="cloudBadge" class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">✓ 已連接 Google 雲端同步</span>
                             <span class="text-[#78685A]">資料表：<strong>堅果團購表</strong></span>
                         </div>
-                        <button onclick="resetDefaultProducts()" class="text-[#8C7A6B] hover:text-red-600 underline">
-                            還原預設清單
-                        </button>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-start gap-2">
                         <label class="font-bold text-[#5C4033] shrink-0 sm:pt-1.5">訂單通知收件 Email：</label>
@@ -496,7 +517,7 @@
 
             const finalBtn = document.getElementById("finalSubmitBtn");
             finalBtn.disabled = true;
-            finalBtn.innerHTML = `<span>訂單送出中...</span>`;
+            finalBtn.innerHTML = `<span>傳送並驗證中...</span>`;
 
             const now = new Date();
             const timestamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -512,40 +533,67 @@
             };
 
             const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
+            let isVerifiedInSheet = false;
+
             if (url && url.startsWith("http")) {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 4000);
+                const payloadStr = JSON.stringify({
+                    action: "submitOrder",
+                    order: orderRecord
+                });
+
+                // 1. 發送寫入請求
                 try {
                     await fetch(url, {
                         method: "POST",
                         mode: "no-cors",
-                        keepalive: true,
-                        signal: controller.signal,
                         headers: { "Content-Type": "text/plain;charset=utf-8" },
-                        body: JSON.stringify({
-                            action: "submitOrder",
-                            order: orderRecord
-                        })
+                        body: payloadStr
                     });
-                } catch (err) {
-                    console.warn("背景送單請求已觸發逾時保護或完成傳送:", err);
-                } finally {
-                    clearTimeout(timeoutId);
+                } catch (postErr) {
+                    console.warn("POST 送單初步連線異常:", postErr);
                 }
-            }
 
-            state.history.unshift(orderRecord);
-            state.isSubmitted = true;
-            saveStateToStorage();
+                // 2. 向雲端試算表「訂單紀錄」實際回查該筆 orderId 是否真的寫入（最多輪詢檢查 3 次，共約 6 秒）
+                const checkSheetRecorded = async () => {
+                    for (let attempt = 1; attempt <= 3; attempt++) {
+                        await new Promise(r => setTimeout(r, attempt === 1 ? 1500 : 2000));
+                        try {
+                            const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}&t=${Date.now()}`;
+                            const res = await fetch(verifyUrl);
+                            const json = await res.json();
+                            if (json && json.verified === true) {
+                                return true;
+                            }
+                        } catch (verifyErr) {
+                            console.warn(`第 ${attempt} 次回查驗證失敗:`, verifyErr);
+                        }
+                    }
+                    return false;
+                };
+
+                isVerifiedInSheet = await checkSheetRecorded();
+            }
 
             finalBtn.disabled = false;
             finalBtn.innerHTML = `<span>確定送出</span>`;
+
+            // 若雲端試算表「訂單紀錄」中找不到這筆單，明確判定下單失敗，絕不假裝成功
+            if (!isVerifiedInSheet) {
+                closeConfirmSubmitModal();
+                openSubmitFailedModal();
+                return;
+            }
+
+            // 確認試算表已有紀錄，才正式完成下單並鎖定
+            state.history.unshift(orderRecord);
+            state.isSubmitted = true;
+            saveStateToStorage();
 
             closeConfirmSubmitModal();
             closeCartModal();
             applySubmittedUIState();
             renderProducts();
-            showToast("訂單已成功送出並通知團主！");
+            showToast("雲端確認已收單！訂單已成功送出");
         }
 
         // ============================================================================
@@ -1013,6 +1061,23 @@
             modal.classList.remove('flex');
         }
 
+        function openSubmitFailedModal() {
+            const modal = document.getElementById('submitFailedModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            }
+        }
+
+        function closeSubmitFailedModal() {
+            const modal = document.getElementById('submitFailedModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
         function applySubmittedUIState() {
             const banner = document.getElementById('submittedBanner');
             if (banner) {
@@ -1258,16 +1323,6 @@
         function deleteAdminProduct(idx) {
             state.products.splice(idx, 1);
             renderAdminProductList();
-        }
-
-        function resetDefaultProducts() {
-            state.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-            saveStateToStorage();
-            renderAdminProductList();
-            renderCategoryTabs();
-            renderProducts();
-            updateHeaderCartSummary();
-            showToast('已還原為 Google 試算表「堅果團購表」原始清單');
         }
 
         // ============================================================================
