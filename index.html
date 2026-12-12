@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>手作堅果・兩姊妹堅果團購表單 v2.1</title>
+    <title>手作堅果・兩姊妹堅果團購表單 v2.3</title>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" nonce="c5450a9d255745cb9e8a5a055d5" src="//local.adguard.org?ts=1797034964598&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000030148209a351137b8f175ff3%26fn%3Dindex_v2.3.html%26cd%3Dattachment%26ts%3D499176%26p%3Dfs%26cid%3D1%26sig%3Dfd358da0e0eb395e7ca8868814942334196a4147e4446c9856054a81edd14eb2%26v%3D0&amp;app=msedge.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="c5450a9d255745cb9e8a5a055d5" src="//local.adguard.org?ts=1797034964598&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans TC -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
@@ -75,7 +75,7 @@
             <div class="flex flex-col">
                 <div class="flex items-center gap-2">
                     <span class="text-lg font-bold text-[#5C4033] tracking-tight">🥜 兩姊妹堅果團購</span>
-                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v2.1</span>
+                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v2.3</span>
                 </div>
                 <button onclick="openUserModal(true)" class="flex items-center gap-1.5 text-base sm:text-lg text-[#78685A] hover:text-[#5C4033] mt-1 text-left py-0.5">
                     <i data-lucide="user" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-700"></i>
@@ -269,19 +269,19 @@
             <div class="w-12 h-12 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-4">
                 <i data-lucide="wifi-off" class="w-6 h-6"></i>
             </div>
-            <h3 class="text-lg font-bold text-red-700">下單失敗，團主尚未收到訂單！</h3>
+            <h3 class="text-lg font-bold text-red-700">尚未確認訂單是否送達</h3>
             <p class="text-sm text-[#5C4033] mt-2 leading-relaxed">
-                系統剛才向雲端試算表確認時，<strong>未發現您的訂單紀錄</strong>（可能是目前手機或電腦網路不穩）。
+                雲端尚未回覆確認。訂單可能已寫入，請勿另外建立相同訂單。
             </p>
             <p class="text-xs text-[#78685A] mt-2 bg-red-50 p-3 rounded-xl border border-red-100">
-                💡 您的購物車品項都已完整保留，請確認網路連線正常後，再點擊下方按鈕重新送出一次！
+                訂單編號：<strong id="pendingOrderId" class="break-all"></strong>。購物車與訂單編號已保留。請使用同一訂單編號重試；若仍無法確認，請提供訂單編號給團主核對。
             </p>
             <div class="mt-6 flex gap-2.5">
                 <button onclick="closeSubmitFailedModal()" class="flex-1 py-2.5 rounded-xl border border-[#D6CEC2] text-[#78685A] font-medium text-sm">
-                    返回購物車
+                    返回購物車（保留訂單）
                 </button>
                 <button onclick="closeSubmitFailedModal(); executeOrderSubmit();" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md">
-                    立即重試送出
+                    重試原訂單
                 </button>
             </div>
         </div>
@@ -415,6 +415,7 @@
             orderNote: "",
             isSubmitted: false,
             isSubmitting: false,
+            pendingOrder: null,
             history: [],
             products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
             activeCategory: "全部",
@@ -446,6 +447,7 @@
                     state.cart = parsed.cart || {};
                     state.orderNote = parsed.orderNote || "";
                     state.isSubmitted = Boolean(parsed.isSubmitted);
+                    state.pendingOrder = parsed.pendingOrder || null;
                     state.history = Array.isArray(parsed.history) ? parsed.history : [];
                     if (Array.isArray(parsed.products) && parsed.products.length > 0) {
                         state.products = parsed.products;
@@ -465,6 +467,7 @@
                     cart: state.cart,
                     orderNote: state.orderNote,
                     isSubmitted: state.isSubmitted,
+                    pendingOrder: state.pendingOrder,
                     history: state.history,
                     products: state.products,
                     scriptUrl: state.scriptUrl,
@@ -562,7 +565,7 @@
         }
 
         async function executeOrderSubmit() {
-            if (state.isSubmitting) return;
+            if (state.isSubmitting || state.isSubmitted) return;
 
             const items = [];
             let totalQty = 0;
@@ -584,7 +587,7 @@
                 }
             });
 
-            if (items.length === 0) return;
+            if (items.length === 0 && !state.pendingOrder) return;
 
             state.isSubmitting = true;
             const finalBtn = document.getElementById("finalSubmitBtn");
@@ -595,8 +598,8 @@
 
             const now = new Date();
             const timestamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-            const orderRecord = {
-                orderId: "ORD-" + Date.now().toString().slice(-6),
+            const orderRecord = state.pendingOrder || {
+                orderId: "ORD-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10),
                 timestamp: timestamp,
                 userName: state.userName,
                 items: items,
@@ -608,58 +611,37 @@
 
             const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
             let isVerifiedInSheet = false;
-
-            if (url && url.startsWith("http")) {
-                try {
-                    const directUrl = `${url}${url.includes("?") ? "&" : "?"}action=submitOrder&data=${encodeURIComponent(JSON.stringify(orderRecord))}`;
-                    const json = await callGasJsonp(directUrl, 10000);
-                    if (json && (json.verified === true || json.status === "success")) {
-                        isVerifiedInSheet = true;
-                    }
-                } catch (err) {
-                    console.warn("JSONP 直連逾時或異常，先核對試算表是否已寫入:", err);
-                    const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}`;
+            try {
+                state.pendingOrder = orderRecord;
+                saveStateToStorage();
+                const base = url + (url.includes("?") ? "&" : "?");
+                {
                     try {
-                        const firstCheck = await callGasJsonp(verifyUrl, 5000);
-                        if (firstCheck && firstCheck.verified === true) {
-                            isVerifiedInSheet = true;
-                        }
-                    } catch (checkErr) {
-                        console.warn("首次核對未回應:", checkErr);
-                    }
-
-                    if (!isVerifiedInSheet) {
-                        try {
-                            await fetch(url, {
-                                method: "POST",
-                                mode: "no-cors",
-                                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                                body: JSON.stringify({ action: "submitOrder", order: orderRecord })
-                            });
-                            await new Promise(r => setTimeout(r, 1500));
-                            const secondCheck = await callGasJsonp(verifyUrl, 5000);
-                            if (secondCheck && secondCheck.verified === true) {
-                                isVerifiedInSheet = true;
-                            }
-                        } catch (fallbackErr) {
-                            console.warn("備用送單失敗:", fallbackErr);
-                        }
-                    }
+                        const json = await callGasJsonp(base + "action=submitOrder&data=" + encodeURIComponent(JSON.stringify(orderRecord)), 10000);
+                        isVerifiedInSheet = Boolean(json && json.verified === true);
+                    } catch (err) { console.warn("送單回覆異常:", err); }
                 }
+                if (!isVerifiedInSheet) {
+                    finalBtn.textContent = "核對雲端訂單中...";
+                    const json = await callGasJsonp(base + "action=verifyOrder&orderId=" + encodeURIComponent(orderRecord.orderId), 5000);
+                    isVerifiedInSheet = Boolean(json && json.verified === true);
+                }
+            } catch (err) {
+                console.warn("訂單尚未確認:", err);
+            } finally {
+                state.isSubmitting = false;
+                finalBtn.disabled = false;
+                if (cancelBtn) cancelBtn.disabled = false;
+                finalBtn.innerHTML = `<span>確定送出</span>`;
             }
-
-            state.isSubmitting = false;
-            finalBtn.disabled = false;
-            if (cancelBtn) cancelBtn.disabled = false;
-            finalBtn.innerHTML = `<span>確定送出</span>`;
-
             if (!isVerifiedInSheet) {
                 closeConfirmSubmitModal();
+                document.getElementById("pendingOrderId").textContent = orderRecord.orderId;
                 openSubmitFailedModal();
                 return;
             }
-
-            state.history.unshift(orderRecord);
+            state.pendingOrder = null;
+            if (!state.history.some(o => o.orderId === orderRecord.orderId)) state.history.unshift(orderRecord);
             state.isSubmitted = true;
             saveStateToStorage();
 
@@ -705,6 +687,7 @@
         }
 
         function saveUserName() {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             const input = document.getElementById('userNameInput');
             const err = document.getElementById('userNameError');
             const val = input.value.trim();
@@ -850,6 +833,7 @@
         // 5. 核心互動：連點卡片飛入購物車動畫 + 數量增減與誤觸回推
         // ============================================================================
         function handleCardClick(event, productId, fromPlusBtn = false) {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             if (!state.userName) {
                 openUserModal(false);
                 return;
@@ -874,6 +858,7 @@
         }
 
         function decrementItem(productId) {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             if (state.isSubmitted) return;
             if (!state.cart[productId]) return;
 
@@ -977,6 +962,7 @@
         }
 
         function handleClearCartClick() {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             if (state.isSubmitted) return;
 
             if (!isClearCartConfirming) {
@@ -1009,6 +995,7 @@
         }
 
         function saveOrderNote(val) {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             state.orderNote = val;
             saveStateToStorage();
         }
@@ -1090,6 +1077,7 @@
         }
 
         function incrementFromCart(productId) {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             if (state.isSubmitted) return;
             state.cart[productId] = (state.cart[productId] || 0) + 1;
             saveStateToStorage();
@@ -1099,6 +1087,7 @@
         }
 
         function removeCartItem(productId) {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             if (state.isSubmitted) return;
             if (!state.cart[productId]) return;
             const prod = state.products.find(p => p.id === productId);
@@ -1113,6 +1102,7 @@
         }
 
         function openConfirmSubmitModal() {
+            if (state.pendingOrder) { executeOrderSubmit(); return; }
             let totalQty = 0;
             let totalPrice = 0;
             Object.entries(state.cart).forEach(([pid, qty]) => {
@@ -1165,6 +1155,7 @@
         }
 
         function startNewOrderAfterSubmit() {
+            if (state.pendingOrder || state.isSubmitting) { showToast("尚有待確認訂單，請先核對"); return; }
             state.cart = {};
             state.orderNote = '';
             state.isSubmitted = false;
@@ -1436,6 +1427,10 @@
             lucide.createIcons();
             checkUserOnEntry();
             syncProductsFromGoogleSheet();
+            if (state.pendingOrder && !state.isSubmitted) {
+                document.getElementById("pendingOrderId").textContent = state.pendingOrder.orderId;
+                openSubmitFailedModal();
+            }
         });
     </script>
 </body>
