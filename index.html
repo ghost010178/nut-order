@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>手作堅果・兩姊妹堅果團購表單 v2.0</title>
+    <title>手作堅果・兩姊妹堅果團購表單 v2.1</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Noto Sans TC -->
@@ -11,6 +11,10 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             font-family: 'Noto Sans TC', sans-serif;
             background-color: #FAF8F5;
@@ -71,7 +75,7 @@
             <div class="flex flex-col">
                 <div class="flex items-center gap-2">
                     <span class="text-lg font-bold text-[#5C4033] tracking-tight">🥜 兩姊妹堅果團購</span>
-                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v2.0</span>
+                    <span class="text-[11px] px-2 py-0.5 bg-[#EFECE6] text-[#78685A] rounded-full font-medium">v2.1</span>
                 </div>
                 <button onclick="openUserModal(true)" class="flex items-center gap-1.5 text-base sm:text-lg text-[#78685A] hover:text-[#5C4033] mt-1 text-left py-0.5">
                     <i data-lucide="user" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-700"></i>
@@ -249,10 +253,10 @@
                 <div class="flex justify-between"><span class="text-[#8C7A6B]">總金額：</span><strong id="confirmTotalPrice" class="text-amber-700 text-sm"></strong></div>
             </div>
             <div class="mt-6 flex gap-2.5">
-                <button onclick="closeConfirmSubmitModal()" class="flex-1 py-2.5 rounded-xl border border-[#D6CEC2] text-[#78685A] font-medium text-sm">
+                <button id="cancelConfirmSubmitBtn" onclick="closeConfirmSubmitModal()" class="flex-1 py-2.5 rounded-xl border border-[#D6CEC2] text-[#78685A] font-medium text-sm disabled:opacity-40 disabled:cursor-not-allowed">
                     再檢查一下
                 </button>
-                <button id="finalSubmitBtn" onclick="executeOrderSubmit()" class="flex-1 py-2.5 rounded-xl bg-[#5C4033] hover:bg-[#4A3328] text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5">
+                <button id="finalSubmitBtn" onclick="executeOrderSubmit()" class="flex-1 py-2.5 rounded-xl bg-[#5C4033] hover:bg-[#4A3328] disabled:bg-[#8C7A6B] text-white font-bold text-sm shadow-md flex items-center justify-center gap-1.5">
                     <span>確定送出</span>
                 </button>
             </div>
@@ -276,7 +280,7 @@
                 <button onclick="closeSubmitFailedModal()" class="flex-1 py-2.5 rounded-xl border border-[#D6CEC2] text-[#78685A] font-medium text-sm">
                     返回購物車
                 </button>
-                <button onclick="closeSubmitFailedModal(); executeOrderSubmit();" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md">
+                <button onclick="retryFailedOrderSubmit()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md">
                     立即重試送出
                 </button>
             </div>
@@ -364,8 +368,14 @@
         </div>
     </div>
 
+    <!-- ==================== 6. 底部懸浮圓形回到置頂按鈕 ==================== -->
+    <button id="backToTopBtn" onclick="scrollToTop()" title="回到最上方" aria-label="回到最上方"
+        class="fixed bottom-6 right-5 z-30 w-11 h-11 rounded-full bg-[#5C4033] hover:bg-[#4A3328] text-amber-200 shadow-lg border border-amber-200/30 flex items-center justify-center transition-all duration-300 opacity-0 translate-y-3 pointer-events-none active:scale-90">
+        <i data-lucide="arrow-up" class="w-5 h-5"></i>
+    </button>
+
     <!-- 輕量提示氣泡 (Toast) -->
-    <div id="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#3D352E] text-white text-xs px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+    <div id="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#3D352E] text-white text-xs px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap max-w-[85vw] truncate">
         提示訊息
     </div>
 
@@ -404,6 +414,8 @@
             cart: {},
             orderNote: "",
             isSubmitted: false,
+            isSubmitting: false, // 防止重複連點送出造成請求互相卡住
+            lastPendingOrder: null, // 暫存最近一次送出中的訂單，重試時沿用同一個 orderId 避免重複開單
             history: [],
             products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
             activeCategory: "全部",
@@ -412,8 +424,19 @@
             isAdminUnlocked: false
         };
 
+        // HTML 字串安全跳脫工具，避免商品名稱或備註含特殊符號導致版面破圖
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         // ============================================================================
-        // 2. 本地儲存與 Google 試算表雲端同步 (含電腦版防卡死逾時保護)
+        // 2. 本地儲存與 Google 試算表雲端同步 (含防重單先查驗機制)
         // ============================================================================
         function loadStateFromStorage() {
             try {
@@ -461,9 +484,14 @@
             if (statusEl) {
                 statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> 正在同步雲端最新菜單與價格...`;
             }
+
+            const controller = new AbortController();
+            const abortTimer = setTimeout(() => controller.abort(), 8000);
+
             try {
                 const fetchUrl = `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
-                const res = await fetch(fetchUrl);
+                const res = await fetch(fetchUrl, { signal: controller.signal });
+                clearTimeout(abortTimer);
                 const text = await res.text();
                 const json = JSON.parse(text);
 
@@ -485,6 +513,7 @@
                     }
                 }
             } catch (err) {
+                clearTimeout(abortTimer);
                 console.warn("雲端商品同步略過或離線:", err);
                 if (statusEl) {
                     statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> 目前顯示快取清單 (請確認 Apps Script 已部署新版本)`;
@@ -492,7 +521,63 @@
             }
         }
 
-        async function executeOrderSubmit() {
+        // JSONP 跨網域直連工具（支援延遲回呼安全清理，避免逾時後拋出未定義錯誤）
+        function callGasJsonp(targetUrl, timeoutMs = 10000) {
+            return new Promise((resolve, reject) => {
+                const cbName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+                const script = document.createElement("script");
+                let isSettled = false;
+
+                const timer = setTimeout(() => {
+                    if (isSettled) return;
+                    isSettled = true;
+                    // 若稍後 GAS 才回應，保留空函式吞掉回呼並自行刪除，避免 ReferenceError
+                    window[cbName] = () => { delete window[cbName]; };
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    reject(new Error("JSONP timeout"));
+                }, timeoutMs);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[cbName] = (data) => {
+                    if (isSettled) return;
+                    isSettled = true;
+                    cleanup();
+                    resolve(data);
+                };
+
+                script.onerror = () => {
+                    if (isSettled) return;
+                    isSettled = true;
+                    cleanup();
+                    reject(new Error("JSONP script load error"));
+                };
+
+                const sep = targetUrl.includes("?") ? "&" : "?";
+                script.src = `${targetUrl}${sep}callback=${cbName}&t=${Date.now()}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        // 查詢雲端試算表是否已經寫入該筆訂單編號
+        async function verifyOrderInSheet(url, orderId, timeoutMs = 6000) {
+            try {
+                const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderId)}`;
+                const vJson = await callGasJsonp(verifyUrl, timeoutMs);
+                return Boolean(vJson && (vJson.verified === true || vJson.status === "success"));
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function executeOrderSubmit(reuseOrderRecord = null) {
+            // 防止正在傳送中重複觸發
+            if (state.isSubmitting) return;
+
             const items = [];
             let totalQty = 0;
             let totalPrice = 0;
@@ -515,14 +600,22 @@
 
             if (items.length === 0) return;
 
+            state.isSubmitting = true;
             const finalBtn = document.getElementById("finalSubmitBtn");
-            finalBtn.disabled = true;
-            finalBtn.innerHTML = `<span>傳送並驗證中...</span>`;
+            const cancelConfirmBtn = document.getElementById("cancelConfirmSubmitBtn");
+            if (cancelConfirmBtn) cancelConfirmBtn.disabled = true;
+            if (finalBtn) {
+                finalBtn.disabled = true;
+                finalBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>傳送訂單中...</span>`;
+                lucide.createIcons();
+            }
 
             const now = new Date();
             const timestamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-            const orderRecord = {
-                orderId: "ORD-" + Date.now().toString().slice(-6),
+            const uniqueSuffix = `${Date.now().toString().slice(-6)}-${Math.floor(10 + Math.random() * 90)}`;
+
+            const orderRecord = reuseOrderRecord || {
+                orderId: "ORD-" + uniqueSuffix,
                 timestamp: timestamp,
                 userName: state.userName,
                 items: items,
@@ -531,72 +624,63 @@
                 note: state.orderNote || "",
                 notifyEmail: state.adminEmail || ""
             };
+            state.lastPendingOrder = orderRecord;
 
             const url = state.scriptUrl || PRESET_APPS_SCRIPT_URL;
             let isVerifiedInSheet = false;
 
-            // 使用 JSONP 跨網域直連工具（移除冗長逾時與多輪重試，極速寫入試算表）
-            const callGasJsonp = (targetUrl, timeoutMs = 4500) => {
-                return new Promise((resolve, reject) => {
-                    const cbName = "gas_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
-                    const script = document.createElement("script");
-                    const timer = setTimeout(() => {
-                        cleanup();
-                        reject(new Error("JSONP timeout"));
-                    }, timeoutMs);
-
-                    function cleanup() {
-                        clearTimeout(timer);
-                        delete window[cbName];
-                        if (script.parentNode) script.parentNode.removeChild(script);
-                    }
-
-                    window[cbName] = (data) => {
-                        cleanup();
-                        resolve(data);
-                    };
-
-                    script.onerror = () => {
-                        cleanup();
-                        reject(new Error("JSONP script load error"));
-                    };
-
-                    const sep = targetUrl.includes("?") ? "&" : "?";
-                    script.src = `${targetUrl}${sep}callback=${cbName}&t=${Date.now()}`;
-                    document.body.appendChild(script);
-                });
-            };
-
             if (url && url.startsWith("http")) {
-                try {
-                    const directUrl = `${url}${url.includes("?") ? "&" : "?"}action=submitOrder&data=${encodeURIComponent(JSON.stringify(orderRecord))}`;
-                    const json = await callGasJsonp(directUrl, 4500);
-                    if (json && (json.verified === true || json.status === "success")) {
-                        isVerifiedInSheet = true;
+                // 若是重試失敗訂單，先檢查剛才那筆 orderId 是否其實已經寫入試算表，避免重複下單
+                if (reuseOrderRecord) {
+                    if (finalBtn) {
+                        finalBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>核對雲端紀錄...</span>`;
+                        lucide.createIcons();
                     }
-                } catch (err) {
-                    console.warn("JSONP 直連異常，啟動 POST 備援:", err);
+                    isVerifiedInSheet = await verifyOrderInSheet(url, orderRecord.orderId, 6000);
+                }
+
+                // 步驟 1：透過 JSONP 直連寫入（給予充裕 10 秒等待試算表寫入與寄信完成）
+                if (!isVerifiedInSheet) {
                     try {
-                        await fetch(url, {
-                            method: "POST",
-                            mode: "no-cors",
-                            headers: { "Content-Type": "text/plain;charset=utf-8" },
-                            body: JSON.stringify({ action: "submitOrder", order: orderRecord })
-                        });
-                        await new Promise(r => setTimeout(r, 1200));
-                        const verifyUrl = `${url}${url.includes("?") ? "&" : "?"}action=verifyOrder&orderId=${encodeURIComponent(orderRecord.orderId)}`;
-                        const vJson = await callGasJsonp(verifyUrl, 3500);
-                        if (vJson && vJson.verified === true) {
+                        const directUrl = `${url}${url.includes("?") ? "&" : "?"}action=submitOrder&data=${encodeURIComponent(JSON.stringify(orderRecord))}`;
+                        const json = await callGasJsonp(directUrl, 10000);
+                        if (json && (json.verified === true || json.status === "success")) {
                             isVerifiedInSheet = true;
                         }
-                    } catch (fallbackErr) {
-                        console.warn("備用送單失敗:", fallbackErr);
+                    } catch (err) {
+                        console.warn("JSONP 主連線逾時或異常，先向雲端核對是否已寫入:", err);
+                        // 步驟 2：先查驗試算表是否已經收到這筆訂單！不要盲目補發 POST 造成重複開單與鎖定
+                        if (finalBtn) {
+                            finalBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>確認雲端寫入狀態...</span>`;
+                            lucide.createIcons();
+                        }
+                        isVerifiedInSheet = await verifyOrderInSheet(url, orderRecord.orderId, 6500);
+
+                        // 步驟 3：唯有確認試算表真的沒收到時，才啟動 POST 備援送出並再次驗證
+                        if (!isVerifiedInSheet) {
+                            try {
+                                await fetch(url, {
+                                    method: "POST",
+                                    mode: "no-cors",
+                                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                                    body: JSON.stringify({ action: "submitOrder", order: orderRecord })
+                                });
+                                await new Promise(r => setTimeout(r, 1500));
+                                isVerifiedInSheet = await verifyOrderInSheet(url, orderRecord.orderId, 6500);
+                            } catch (fallbackErr) {
+                                console.warn("備用 POST 送單失敗:", fallbackErr);
+                            }
+                        }
                     }
                 }
             }
 
-            finalBtn.disabled = false;
-            finalBtn.innerHTML = `<span>確定送出</span>`;
+            state.isSubmitting = false;
+            if (cancelConfirmBtn) cancelConfirmBtn.disabled = false;
+            if (finalBtn) {
+                finalBtn.disabled = false;
+                finalBtn.innerHTML = `<span>確定送出</span>`;
+            }
 
             // 若雲端試算表「訂單紀錄」中找不到這筆單，明確判定下單失敗，絕不假裝成功
             if (!isVerifiedInSheet) {
@@ -605,7 +689,8 @@
                 return;
             }
 
-            // 確認試算表已有紀錄，才正式完成下單並鎖定
+            // 確認試算表已有紀錄，清除暫存並正式完成下單與鎖定
+            state.lastPendingOrder = null;
             state.history.unshift(orderRecord);
             state.isSubmitted = true;
             saveStateToStorage();
@@ -615,6 +700,13 @@
             applySubmittedUIState();
             renderProducts();
             showToast("雲端確認已收單！訂單已成功送出");
+        }
+
+        function retryFailedOrderSubmit() {
+            const pending = state.lastPendingOrder;
+            closeSubmitFailedModal();
+            openConfirmSubmitModal();
+            executeOrderSubmit(pending);
         }
 
         // ============================================================================
@@ -686,14 +778,15 @@
 
             container.innerHTML = categories.map(cat => {
                 const isActive = state.activeCategory === cat;
+                const safeCat = escapeHtml(cat);
                 return `
-                    <button onclick="selectCategory('${cat}')" 
+                    <button onclick="selectCategory('${safeCat}')" 
                         class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
                             isActive 
                             ? 'bg-[#5C4033] text-white shadow-xs' 
                             : 'bg-[#EFECE6] text-[#78685A] hover:bg-[#E5DFD5]'
                         }">
-                        ${cat}
+                        ${safeCat}
                     </button>
                 `;
             }).join('');
@@ -719,9 +812,12 @@
                     const isSelected = qty > 0;
                     const disabledClass = (!item.inStock || state.isSubmitted) ? 'opacity-65' : '';
                     const baseBgClass = item.cardBg || 'bg-white';
+                    const safeId = escapeHtml(item.id);
+                    const safeName = escapeHtml(item.name);
+                    const safeSpec = escapeHtml(item.spec);
 
                     return `
-                        <div onclick="handleCardClick(event, '${item.id}')" 
+                        <div onclick="handleCardClick(event, '${safeId}')" 
                             class="product-card relative ${baseBgClass} rounded-2xl p-4 border-2 transition cursor-pointer flex flex-col justify-between ${
                                 isSelected ? 'border-amber-500 shadow-md' : 'border-[#E8E2D9] hover:border-amber-300 shadow-2xs'
                             } ${disabledClass}">
@@ -732,11 +828,11 @@
                                     <div onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-full">
                                         <span class="text-[11px] font-bold text-amber-900">已選 ${qty} 份</span>
                                         ${!state.isSubmitted ? `
-                                            <button onclick="decrementItem('${item.id}')" title="減少一份" 
+                                            <button onclick="decrementItem('${safeId}')" title="減少一份" 
                                                 class="w-5 h-5 rounded-full bg-white text-amber-900 font-bold flex items-center justify-center shadow-2xs hover:bg-red-50 hover:text-red-600 active:scale-90 text-xs leading-none">
                                                 −
                                             </button>
-                                            <button onclick="handleCardClick(event, '${item.id}', true)" title="增加一份" 
+                                            <button onclick="handleCardClick(event, '${safeId}', true)" title="增加一份" 
                                                 class="w-5 h-5 rounded-full bg-amber-600 text-white font-bold flex items-center justify-center shadow-2xs hover:bg-amber-700 active:scale-90 text-xs leading-none">
                                                 +
                                             </button>
@@ -751,8 +847,8 @@
 
                             <!-- 中間：品名與重量規格 -->
                             <div>
-                                <h3 class="font-bold text-base text-[#3D352E] leading-snug">${item.name}</h3>
-                                <p class="text-xs text-[#8C7A6B] mt-0.5">${item.spec}</p>
+                                <h3 class="font-bold text-base text-[#3D352E] leading-snug">${safeName}</h3>
+                                <p class="text-xs text-[#8C7A6B] mt-0.5">${safeSpec}</p>
                             </div>
 
                             <!-- 底部：價格與點擊提示 -->
@@ -776,7 +872,7 @@
                     <section class="scroll-mt-32">
                         <div class="flex items-center gap-2 mb-3">
                             <span class="w-1.5 h-5 bg-amber-600 rounded-full"></span>
-                            <h2 class="text-base font-bold text-[#5C4033]">${cat}</h2>
+                            <h2 class="text-base font-bold text-[#5C4033]">${escapeHtml(cat)}</h2>
                             <span class="text-xs text-[#9E8E7E]">(${items.length}款)</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -839,15 +935,15 @@
             if (!cartBtn) return;
 
             const targetRect = cartBtn.getBoundingClientRect();
-            const startX = event.clientX || (event.touches && event.touches[0].clientX) || window.innerWidth / 2;
-            const startY = event.clientY || (event.touches && event.touches[0].clientY) || window.innerHeight / 2;
+            const startX = (event && event.clientX) || (event && event.touches && event.touches[0].clientX) || window.innerWidth / 2;
+            const startY = (event && event.clientY) || (event && event.touches && event.touches[0].clientY) || window.innerHeight / 2;
 
             const targetX = targetRect.left + targetRect.width / 2;
             const targetY = targetRect.top + targetRect.height / 2;
 
             const flyer = document.createElement('div');
             flyer.className = 'fly-item';
-            flyer.innerHTML = `<span>+1</span><span class="max-w-[90px] truncate">${productName}</span>`;
+            flyer.innerHTML = `<span>+1</span><span class="max-w-[90px] truncate">${escapeHtml(productName)}</span>`;
             flyer.style.left = `${startX}px`;
             flyer.style.top = `${startY}px`;
             flyer.style.transform = 'translate(-50%, -50%) scale(1)';
@@ -865,12 +961,15 @@
                 easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
             });
 
-            anim.onfinish = () => {
-                flyer.remove();
+            const finishBounce = () => {
+                if (flyer.parentNode) flyer.remove();
                 cartBtn.classList.remove('cart-bounce');
                 void cartBtn.offsetWidth;
                 cartBtn.classList.add('cart-bounce');
             };
+
+            anim.onfinish = finishBounce;
+            setTimeout(finishBounce, 560);
         }
 
         function updateHeaderCartSummary() {
@@ -979,27 +1078,28 @@
                     const subtotal = prod.price * qty;
                     totalQty += qty;
                     totalPrice += subtotal;
+                    const safePid = escapeHtml(pid);
 
                     return `
                         <div class="flex items-center gap-2">
                             <div class="flex-1 min-w-0 flex items-center justify-between gap-2.5 p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
                                 <div class="flex-1 min-w-0">
-                                    <h4 class="font-bold text-sm text-[#3D352E] truncate">${prod.name}</h4>
+                                    <h4 class="font-bold text-sm text-[#3D352E] truncate">${escapeHtml(prod.name)}</h4>
                                     <p class="text-xs text-[#8C7A6B] mt-0.5">單價 $${prod.price} ・ 小計 <strong class="text-[#5C4033]">$${subtotal.toLocaleString()}</strong></p>
                                 </div>
                                 
                                 ${!state.isSubmitted ? `
                                     <div class="flex items-center gap-1.5 shrink-0">
-                                        <button onclick="decrementItem('${pid}')" class="w-8 h-8 rounded-full bg-white border border-[#D6CEC2] text-[#5C4033] font-bold flex items-center justify-center hover:bg-amber-50 active:scale-90">−</button>
+                                        <button onclick="decrementItem('${safePid}')" class="w-8 h-8 rounded-full bg-white border border-[#D6CEC2] text-[#5C4033] font-bold flex items-center justify-center hover:bg-amber-50 active:scale-90">−</button>
                                         <span class="w-6 text-center font-bold text-sm text-[#3D352E]">${qty}</span>
-                                        <button onclick="incrementFromCart('${pid}')" class="w-8 h-8 rounded-full bg-[#5C4033] text-white font-bold flex items-center justify-center hover:bg-[#4A3328] active:scale-90">+</button>
+                                        <button onclick="incrementFromCart('${safePid}')" class="w-8 h-8 rounded-full bg-[#5C4033] text-white font-bold flex items-center justify-center hover:bg-[#4A3328] active:scale-90">+</button>
                                     </div>
                                 ` : `
                                     <span class="px-3 py-1 bg-white rounded-full text-xs font-bold text-[#5C4033] border border-[#E8E2D9]">× ${qty}</span>
                                 `}
                             </div>
                             ${!state.isSubmitted ? `
-                                <button onclick="removeCartItem('${pid}')" title="刪除此品項" class="shrink-0 w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-500 hover:text-red-600 flex items-center justify-center transition active:scale-90">
+                                <button onclick="removeCartItem('${safePid}')" title="刪除此品項" class="shrink-0 w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-500 hover:text-red-600 flex items-center justify-center transition active:scale-90">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             ` : ''}
@@ -1071,12 +1171,23 @@
             document.getElementById('confirmTotalQty').textContent = `${totalQty} 件`;
             document.getElementById('confirmTotalPrice').textContent = `$${totalPrice.toLocaleString()}`;
 
+            const finalBtn = document.getElementById("finalSubmitBtn");
+            const cancelConfirmBtn = document.getElementById("cancelConfirmSubmitBtn");
+            if (finalBtn) {
+                finalBtn.disabled = false;
+                finalBtn.innerHTML = `<span>確定送出</span>`;
+            }
+            if (cancelConfirmBtn) {
+                cancelConfirmBtn.disabled = false;
+            }
+
             const modal = document.getElementById('confirmSubmitModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
 
         function closeConfirmSubmitModal() {
+            if (state.isSubmitting) return;
             const modal = document.getElementById('confirmSubmitModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1110,12 +1221,14 @@
             state.cart = {};
             state.orderNote = '';
             state.isSubmitted = false;
+            state.isSubmitting = false;
+            state.lastPendingOrder = null;
             saveStateToStorage();
 
             applySubmittedUIState();
             updateHeaderCartSummary();
             renderProducts();
-            showToast('已為您開啟新的一筆團購單！');
+            showToast('已開啟新的一筆團購單！（如需幫親友代訂可點左上角修改訂購人）');
         }
 
         // ============================================================================
@@ -1136,19 +1249,19 @@
                         <div class="flex items-center justify-between border-b border-[#E8E2D9] pb-2">
                             <div>
                                 <span class="text-xs font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">已送出</span>
-                                <span class="text-xs text-[#8C7A6B] ml-1.5">${ord.timestamp}</span>
+                                <span class="text-xs text-[#8C7A6B] ml-1.5">${escapeHtml(ord.timestamp)}</span>
                             </div>
-                            <span class="text-xs font-bold text-[#5C4033]">訂購人：${ord.userName}</span>
+                            <span class="text-xs font-bold text-[#5C4033]">訂購人：${escapeHtml(ord.userName)}</span>
                         </div>
                         <ul class="text-xs text-[#3D352E] space-y-1 py-1">
                             ${ord.items.map(i => `
                                 <li class="flex justify-between">
-                                    <span>${i.name} × ${i.qty}</span>
+                                    <span>${escapeHtml(i.name)} × ${i.qty}</span>
                                     <span class="text-[#78685A]">$${i.subtotal}</span>
                                 </li>
                             `).join('')}
                         </ul>
-                        ${ord.note ? `<p class="text-[11px] text-[#8C7A6B] bg-white px-2.5 py-1.5 rounded-lg">備註：${ord.note}</p>` : ''}
+                        ${ord.note ? `<p class="text-[11px] text-[#8C7A6B] bg-white px-2.5 py-1.5 rounded-lg">備註：${escapeHtml(ord.note)}</p>` : ''}
                         <div class="flex justify-between items-center pt-2 border-t border-[#E8E2D9]">
                             <span class="text-xs text-[#78685A]">共 ${ord.totalQty} 件</span>
                             <span class="text-base font-bold text-amber-700">總計 $${ord.totalPrice.toLocaleString()}</span>
@@ -1286,17 +1399,17 @@
                 <div class="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E8E2D9] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                     <div class="sm:col-span-3">
                         <label class="text-[10px] text-[#8C7A6B] block">分類</label>
-                        <input type="text" value="${prod.category}" data-idx="${index}" data-field="category"
+                        <input type="text" value="${escapeHtml(prod.category)}" data-idx="${index}" data-field="category"
                             class="admin-cat w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#D6CEC2] bg-white">
                     </div>
                     <div class="sm:col-span-4">
                         <label class="text-[10px] text-[#8C7A6B] block">品名</label>
-                        <input type="text" value="${prod.name}" data-idx="${index}" data-field="name"
+                        <input type="text" value="${escapeHtml(prod.name)}" data-idx="${index}" data-field="name"
                             class="admin-name w-full px-2.5 py-1.5 text-xs font-bold rounded-lg border border-[#D6CEC2] bg-white">
                     </div>
                     <div class="sm:col-span-2">
                         <label class="text-[10px] text-[#8C7A6B] block">規格</label>
-                        <input type="text" value="${prod.spec}" data-idx="${index}" data-field="spec"
+                        <input type="text" value="${escapeHtml(prod.spec)}" data-idx="${index}" data-field="spec"
                             class="admin-spec w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#D6CEC2] bg-white">
                     </div>
                     <div class="sm:col-span-2">
@@ -1337,8 +1450,23 @@
         }
 
         // ============================================================================
-        // 9. 輔助工具與初始化啟動
+        // 9. 回到置頂按鈕、輔助工具與初始化啟動
         // ============================================================================
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleBackToTopVisibility() {
+            const btn = document.getElementById('backToTopBtn');
+            if (!btn) return;
+            const shouldShow = window.scrollY > 180;
+            btn.classList.toggle('opacity-0', !shouldShow);
+            btn.classList.toggle('translate-y-3', !shouldShow);
+            btn.classList.toggle('pointer-events-none', !shouldShow);
+            btn.classList.toggle('opacity-100', shouldShow);
+            btn.classList.toggle('translate-y-0', shouldShow);
+        }
+
         let toastTimer = null;
         function showToast(msg) {
             const el = document.getElementById('toastMsg');
@@ -1350,6 +1478,8 @@
             }, 2600);
         }
 
+        window.addEventListener('scroll', handleBackToTopVisibility, { passive: true });
+
         window.addEventListener('DOMContentLoaded', () => {
             loadStateFromStorage();
             renderCategoryTabs();
@@ -1358,6 +1488,7 @@
             applySubmittedUIState();
             lucide.createIcons();
             checkUserOnEntry();
+            handleBackToTopVisibility();
             syncProductsFromGoogleSheet();
         });
     </script>
