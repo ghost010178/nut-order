@@ -551,8 +551,58 @@ body:has(#historyModal.flex){overflow:hidden}
 }
 
 </style>
-<script type="text/javascript" nonce="8c67142debb1461196fb0087bee" src="//local.adguard.org?ts=1797148785816&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000a014821182cfa3c6f668f938%26fn%3Dindex_v3_6_2.html%26cd%3Dattachment%26ts%3D499208%26p%3Dfs%26cid%3D1%26sig%3De5ee049bdf14ae8422179cb0181b02d3b503af9f60fb000ca4878a7e64d13981%26v%3D0&amp;app=msedge.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="8c67142debb1461196fb0087bee" src="//local.adguard.org?ts=1797148785816&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;ust=Y2hhdGdwdC5jb20AEp8CkXGVlfiBy2ux9BBAoz8fA77jkjqpWnXDIW9G2hE.E4ToaXZylk4-kIbqaVLR-g&amp;type=user-script"></script></head>
-<body class="min-h-screen flex flex-col pb-24">
+<style id="compactShop">
+body.compact #categoryTabs{gap:6px;padding-top:9px;padding-bottom:3px}
+.compact #categoryTabs button{position:relative;padding:4px 9px;line-height:16px;box-shadow:none}
+.compact #categoryTabs button:before{content:"";position:absolute;inset:-4px -2px}
+body.compact #cartTargetBtn{padding:7px 10px;gap:6px;box-shadow:0 1px 3px #58381e20}
+body.compact #cartTargetBtn svg{width:15px;height:15px}
+.compact #productContainer .grid{gap:12px}
+.compact .product-card{padding:13px 14px;border-width:1px;border-radius:14px;box-shadow:0 1px 2px #5338160d}
+.compact .product-card.border-amber-500{box-shadow:0 0 0 .5px #e6a23d,0 2px 4px #5436000c;border-color:#e6a23d}
+.compact .product-card>div:first-child{min-height:24px;margin-bottom:6px}
+.compact .product-card>div:first-child>div{padding:1px 4px 1px 7px;gap:5px;line-height:16px;border-color:#eac37c;background:#ffefd2}
+.compact .product-card>div:first-child button{position:relative;width:19px;height:19px;box-shadow:none}
+.compact .product-card>div:first-child button:after{content:"";position:absolute;inset:-5px -2.5px}
+.compact .product-card>div:last-child{margin-top:12px;padding-top:10px}
+.compact .product-card>div:last-child>span{padding:3px 8px;line-height:15px;font-size:11.5px}
+.compact .product-card>div:last-child>div{font-size:17px;line-height:25px}
+.compact #submittedBanner{padding:15px 17px;border-radius:15px}
+.compact #submittedBanner h3{font-size:16px;gap:7px}
+.compact #submittedBanner h3 svg{width:20px;height:20px}
+.compact #submittedBanner .orderNumberLine{margin-top:7px}
+.compact #submittedBanner .confirmationNote{margin:6px 0 12px;line-height:1.65}
+.compact #submittedBanner .orderActions{gap:9px;display:flex;align-items:center}
+.compact #submittedBanner .orderActions button{position:relative;flex:0 1 auto;min-height:36px;padding:7px 12px;border-radius:9px;gap:5px;font-size:13px;line-height:18px;white-space:nowrap}
+.compact #submittedBanner .orderActions button:after{position:absolute;inset:-4px;content:""}
+.compact #submittedBanner .orderActions svg{width:15px;height:15px}
+.compact #cartHistoryBtn{min-height:40px;padding-block:8px;font-size:13px;gap:7px}
+.compact #historyBack{font-size:12.5px;padding:7px 9px;border-radius:9px}
+.compact #historyCount{font-size:11px;padding:1px 6px}
+.compact #cartItemsList button[data-id]{width:28px;height:28px;position:relative;box-shadow:none}
+.compact #cartItemsList button[data-id]:after{content:"";position:absolute;inset:-5px}
+.compact #cartItemsList button[title]{width:31px;height:31px}
+.compact #cartItemsList>div>div{padding:12px;border-radius:13px}
+.compact #clearCartBtn{padding:4px 8px;border-radius:7px}
+.compact #cartActionButtons{gap:10px}
+.compact #cartActionButtons button,.compact #userModal button.flex-1,.compact #confirmSubmitModal button,.compact #submitFailedModal button{font-size:13px;line-height:19px;padding-block:9px;border-radius:10px;box-shadow:none}
+.compact #cartActionButtons button{min-height:40px}
+.compact #cartModalTotalPrice{font-size:22px}
+.compact #backToTopBtn{width:38px;height:38px}
+@media(max-width:540px){
+ .compact #submittedBanner{padding:13px}
+ .compact #submittedBanner .orderActions button{flex:1 1 0;max-width:145px;padding-inline:6px}
+ .compact #submittedBanner .confirmationNote{font-size:13.5px}
+}
+@media(max-width:374px){
+ body.compact #cartTargetBtn{padding:6px 8px;gap:4px}
+ .compact #submittedBanner{padding:12px}
+ .compact #submittedBanner .orderActions button{padding-inline:5px;gap:4px}
+ .compact #categoryTabs button{padding-inline:7px}
+}
+</style>
+<script type="text/javascript" nonce="8c67142debb1461196fb0087bee" src="//local.adguard.org?ts=1797154187693&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000003b108209b25b1217cc112bba%26fn%3Dindex%25282%2529.html%26cd%3Dattachment%26ts%3D499209%26p%3Dfs%26cid%3D1%26sig%3Debfff54345691f914662e9ce4430468fc3336ca94871831c87c617e48728a31b%26v%3D0&amp;app=msedge.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="8c67142debb1461196fb0087bee" src="//local.adguard.org?ts=1797154187693&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;ust=Y2hhdGdwdC5jb20AEp8CkXGVlfiBy2ux9BBAoz8fA77jkjqpWnXDIW9G2hE.E4ToaXZylk4-kIbqaVLR-g&amp;type=user-script"></script></head>
+<body class="compact min-h-screen flex flex-col pb-24">
 
     <!-- ==================== 頂部導覽列 (Sticky Header) ==================== -->
     <header class="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8E2D9] px-4 py-3 shadow-sm">
